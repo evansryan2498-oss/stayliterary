@@ -23,7 +23,7 @@
         
         // Initialize Firebase
         const firebaseConfig = {
-            apiKey: "AIzaSyDl4gVieR0SFncspang1wig6UMnFXeVJUI",
+            apiKey: "AIzaSyDAvQEJOEpbqZ1lNziKaXOdk_CbbfJilqg", // new unrestricted key (Dec 5, 2026)
             authDomain: "stay-literary.firebaseapp.com",
             projectId: "stay-literary",
             storageBucket: "stay-literary.firebasestorage.app",
@@ -46,6 +46,7 @@
         const PROFILES_COLLECTION = TEST_MODE ? 'test_profiles' : 'profiles';
         const CLAIMS_COLLECTION = TEST_MODE ? 'test_nameClaims' : 'nameClaims';
         const ADMINS = ['Ryan Evans']; // can delete any comment
+        const GOOGLE_SIGN_IN = false; // flip to true once Google sign-in is fixed in Google Cloud
 
         // ---------- COLOR THEMES (one per year) ----------
         const THEMES = {
@@ -879,20 +880,23 @@
                         style={{ height: 'clamp(130px, 22vw, 220px)', width: 'auto', marginBottom: '2rem', display: 'block' }}
                     />
                     <div style={{ width: '100%', maxWidth: '400px', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                        <button onClick={handleGoogle} disabled={busy} style={authButtonStyle(true)}>
-                            Continue with Google
-                        </button>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', opacity: 0.6 }}>
-                            <div style={{ flex: 1, height: '1px', background: THEME.primary }} />
-                            or
-                            <div style={{ flex: 1, height: '1px', background: THEME.primary }} />
-                        </div>
+                        {GOOGLE_SIGN_IN && (
+                            <>
+                                <button onClick={handleGoogle} disabled={busy} style={authButtonStyle(true)}>
+                                    Continue with Google
+                                </button>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', opacity: 0.6 }}>
+                                    <div style={{ flex: 1, height: '1px', background: THEME.primary }} />
+                                    or
+                                    <div style={{ flex: 1, height: '1px', background: THEME.primary }} />
+                                </div>
+                            </>
+                        )}
 
                         <form onSubmit={handleEmail} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" autoComplete="email" style={authInputStyle()} />
                             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} style={authInputStyle()} />
-                            <button type="submit" disabled={busy} style={authButtonStyle(false)}>
+                            <button type="submit" disabled={busy} style={authButtonStyle(!GOOGLE_SIGN_IN)}>
                                 {mode === 'signin' ? 'Sign in with email' : 'Create account'}
                             </button>
                         </form>
@@ -911,6 +915,9 @@
                         {message && (
                             <p style={{ color: isError ? '#d32f2f' : '#2e7d32', textAlign: 'center', margin: 0 }}>{message}</p>
                         )}
+                        <p style={{ fontSize: '0.9rem', fontStyle: 'italic', opacity: 0.6, textAlign: 'center', margin: '0.5rem 0 0 0' }}>
+                            Your email is only used to sign you in. It's never shared or shown to anyone.
+                        </p>
                     </div>
                 </div>
             );
@@ -948,7 +955,7 @@
                         }
                         const now = new Date().toISOString();
                         t.set(claimRef, { uid: user.uid, claimedAt: now });
-                        t.set(db.collection(PROFILES_COLLECTION).doc(user.uid), { name, email: user.email || '', createdAt: now });
+                        t.set(db.collection(PROFILES_COLLECTION).doc(user.uid), { name, createdAt: now }); // no email stored (privacy)
                     });
                 } catch (e) {
                     setError(e.message || 'Something went wrong. Please try again.');
