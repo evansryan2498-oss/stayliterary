@@ -46,7 +46,7 @@
         const PROFILES_COLLECTION = TEST_MODE ? 'test_profiles' : 'profiles';
         const CLAIMS_COLLECTION = TEST_MODE ? 'test_nameClaims' : 'nameClaims';
         const ADMINS = ['Ryan Evans']; // can delete any comment
-        const GOOGLE_SIGN_IN = false; // flip to true once Google sign-in is fixed in Google Cloud
+        const GOOGLE_SIGN_IN = true; // flip to true once Google sign-in is fixed in Google Cloud
 
         // ---------- COLOR THEMES (one per year) ----------
         const THEMES = {
@@ -186,7 +186,7 @@
             const years = SWEEPERS.get(name);
             if (!name) return null;
             if (!years || !years.length) return <>{name}</>;
-            const label = `Completed all cards: ${years.join(', ')}`;
+            const label = `100% Card Completion: ${years.join(', ')}`;
             return (
                 <span style={{ whiteSpace: 'nowrap' }}>
                     {name}{' '}
