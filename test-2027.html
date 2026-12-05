@@ -1,0 +1,2674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stay Lit Book Bingo (2027 TEST)</title>
+    <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/evansryan2498-oss/stayliterary/main/StayLitLogoV2.png">
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&display=swap" rel="stylesheet">
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7.23.6/babel.min.js"></script>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel" data-presets="react">
+        const { useState, useEffect, useRef } = React;
+        
+        // Initialize Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyDl4gVieR0SFncspang1wig6UMnFXeVJUI",
+            authDomain: "stay-literary.firebaseapp.com",
+            projectId: "stay-literary",
+            storageBucket: "stay-literary.firebasestorage.app",
+            messagingSenderId: "13003449670",
+            appId: "1:13003449670:web:0ef767734aad1fa5243147"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // ============================================================
+        // TEST MODE: this page only reads/writes the test_ collections
+        // for 2027, and 2026 is always view-only here. Safe to play with.
+        // ============================================================
+        const TEST_MODE = true;
+        const PASSWORD = TEST_MODE ? 'staylit2027' : 'mellon';
+        const AUTH_KEY = TEST_MODE ? 'stayLitTest2027Auth' : 'stayLitAuthenticated';
+        // Accounts: profiles/{uid} = { name, email }, nameClaims/{name} = { uid }
+        const PROFILES_COLLECTION = TEST_MODE ? 'test_profiles' : 'profiles';
+        const CLAIMS_COLLECTION = TEST_MODE ? 'test_nameClaims' : 'nameClaims';
+        const ADMINS = ['Ryan Evans']; // can delete any comment
+
+        // ---------- COLOR THEMES (one per year) ----------
+        const THEMES = {
+            2025: null, // set below: same as 2026
+            2026: {
+                primary: '#879fbf', primaryHover: '#6a8097', primaryRgb: '135, 159, 191',
+                accent: '#c7f2ed', bg: '#fffefc', squareBg: '#f0fffc', menuActive: '#ebfffe'
+            },
+            // PLACEHOLDER 2027 palette: same family, roles swapped (teal leads, blue accents)
+            2027: {
+                primary: '#5e9c96', primaryHover: '#4a7f7a', primaryRgb: '94, 156, 150',
+                accent: '#c9d6ea', bg: '#fdfcf9', squareBg: '#f1f5fb', menuActive: '#e9eff8'
+            }
+        };
+        THEMES[2025] = THEMES[2026];
+        let THEME = THEMES[2027];
+
+        // ---------- PEOPLE ----------
+        const USERS_2026 = ['Ryan Evans', 'Jac Evans', 'Ashley Crouthamel', 'Kim Beasley', 'Beth Palmer', 'Leila McGraw', 'Chris McGraw', 'Sam DiNardo', 'Michael Wilcher', 'Charles Sharman', 'Ashley Weekley', 'Jared Beasley', 'Wendy Hall', 'Haven Hall', 'Tracy Mills', 'Travis Jones', 'Lauren Bowen', 'Jordan Crouthamel', 'Kristen Phaneuf', 'Jenny Robertson', 'Isa Monell', 'Angela Wilcox', 'Jen Satterfield', 'Raquel Monell', 'Josh Vogt', 'April Devoe', 'Angelica Evans', 'Kylin Garganta', 'Andy Didway', 'Keri Didway', 'Barry Satterfield', 'Jill Fitzgerald', 'Ben Kay', 'Johnny DeVore', 'Laura DeVore', 'Megan Senter', 'Mary Ahlman', 'Jenn Thiessen', 'Abby Hanna'];
+        // PLACEHOLDER: add/remove 2027 names here
+        const USERS_2027 = [...USERS_2026];
+
+        // ---------- CATEGORIES ----------
+        // 2026 lists must stay exactly as-is (squares are saved by position).
+        const CATEGORIES_2026 = {
+            Casual: [
+                'Book with an Odd Number of Pages',
+                "Genre You Don't Usually Read",
+                'Graphic Novel or Manga',
+                'Mystery or Thriller',
+                'Author Who Won a Literary Prize',
+                'Book by an Author Who is No Longer Alive',
+                'Book Adapted Into a Movie/TV Series',
+                'Read a Book by Listening to the Audiobook',
+                'Read a Book With a Friend',
+                'A Book with an Animal as a Character',
+                'Debut Novel by an Author',
+                'Childhood Classic',
+                'Ask Three People What They Are Curently Reading',
+                'Author Not From the US',
+                'One Word Title',
+                "A Classic You've Never Read",
+                'Published in the Year You Were Born',
+                'Speculative Fiction (Beyond Realism, Imaginative Elements)',
+                'Roll a Die to Determine What to Read: 1) Romance 2) Sci-Fi 3) Mystery 4) High Fantasy 5 ) Historical Fiction 6) Adventure',
+                'Fantasy (High or Low)',
+                'Book Chosen Soley Based on the Cover',
+                'Set in the Distant Future',
+                'BIPOC Author',
+                'Read Historical Fiction',
+                'Short Story Collection'
+            ],
+            Ambitious: [
+                'Published Between 1940 and 1969',
+                'Book with Multiple Points of View',
+                'Mythology/Fairytale Retelling',
+                'Book Written by an LGBTQIA+ Author',
+                'Villain as a Protagonist',
+                'Non-fiction on a New Subject',
+                'Read a Book with 2 or More Friends',
+                'Staff Pick From an Indie Bookstore',
+                'Memoir, Biography, or Autobiography',
+                'Indigenous Author',
+                'Translated Work',
+                'Book Tackling Social Issue(s)',
+                'Published in 2026',
+                'A Book Someone Whose Name Has 2 Syllables Recommended',
+                'A Book Within One of These Subgenres: Cyberpunk, Dark Academia, or Space Opera',
+                'A Book with Non-linear Narrative or Time Structure'
+            ],
+            Elite: [
+                'Complete the Middle Square on the Casual Card...Then Read One of Those Books',
+                'Have Someone Blindly Give You a Book Recommendation',
+                'Banned Book',
+                'Written Before 1910',
+                'Read a Trilogy, or 3 Books by the Same Author',
+                'Read 40+ Books in 2026',
+                'Read a Book on Theme with a Heritage/History Month, in That Month',
+                'Read a Book as a Part of a Book Club',
+                'Pulitzer Prize Winner'
+            ]
+        };
+
+        // PLACEHOLDER 2027 categories. Replace with the real lists before launch.
+        // Must have exactly 25 / 16 / 9 items.
+        const CATEGORIES_2027 = {
+            Casual: Array.from({ length: 25 }, (_, i) => `Casual Category ${i + 1}`),
+            Ambitious: Array.from({ length: 16 }, (_, i) => `Ambitious Category ${i + 1}`),
+            Elite: Array.from({ length: 9 }, (_, i) => `Elite Category ${i + 1}`)
+        };
+
+        // ---------- 2025 ARCHIVE (imported from the 2025 Google Sheet; read-only, lives in this file) ----------
+        const DATA_2025 = {"categories":{"Casual":["Mythology/Fairytale Retelling","You Own But Haven't Read","Debut Author","Book About a Piece of Media You Love (TV Show, Movie, Band, etc)","Book Chosen Soley Based on the Cover","A Classic You've Never Read","Book Adapted Into a Movie/TV Series","Set in the Distant Past","Published in the Year You Were Born","Set in the Distant Future","Genre You've Never Read","Translated Work","Read a Book That Consists of a Multitude of Words","Speculative Fiction (Beyond Realism, Imaginative Elements)","POC Author","Graphic Novel or Manga","Read a Book With a Friend","Author Not From the US","Independently Published","Written by the other Gender","Mystery or Thriller","Read at Coffee Shop","One Word Title","Fantasy (High or Low)","Short Story Collection"],"Ambitious":["Published in the 1960s","Villain as a Protagonist","Memoir or Autobiography","Published in 2025","Book with Multiple Points of View","Non-fiction on a New Subject","Indigenous Author","A Book Someone Whose Name Has 3 Syllables Recommended","Author Who Won a Literary Prize","Read a Book with 2 or More Friends","Published Before 1950","Read in One Sitting for 2 Hours","Literary Fiction by a BIPOC, LGBTQIA+, and/or disabled Author","Staff Pick From an Indie Bookstore","Book Tackling Social Issue(s)","Author Who Writes Under a Pseudonym"],"Elite":["Published Before 1870","A Book with Non-linear Narrative or Time Structure","Read a Microhistory","Have Someone Blindly Give You a Book Recommendation","Read a Trilogy, or 3 Books by the Same Author","Read a Book as a Part of a Book Club","Banned Book","Finish a Book in 24 Hours","Nobel Prize Winner from Last 5 Years"],"Bonus Challenge":["A Genre You Don't Usually Read","Book Borrowed Through the Library (physically or through Libby/Hoopla)","Book Tackling Social Issue(s)","Published Essay","Read an Audiobook","Part of a Series","Short Story","Read a Book with a Friend","Read...Poetry","Guilty Pleasure Book","More Than 25 Years Old","Has Magical Elements","Book You're Embarrased to Say You Haven't Read","A Book You Saw (with Your Eyes) Someone Else Read","Spooky Book","Protagonist is from a Different Culture Than Yours"]},"users":["Abby Hanna","Ashley Crouthamel","Ashley Weekley","Barry Satterfield","Beth Palmer","Charles Sharman","Chelsea Adams","Chris McGraw","Haven Hall","Jac Evans","Jared Beasley","Jen Satterfield","Jordan Crouthamel","Kevin Law","Kim Beasley","Lauren Bowen","Leila McGraw","Michael Wilcher","Ryan Evans","Sam DiNardo","TJ Stinnett","Tracy Mills","Travis Jones","Wendy Hall"],"cards":{"Ryan Evans-Casual":{"square_0":{"status":"complete","book":"The Song of Achilles","author":"Madeline Miller"},"square_1":{"status":"complete","book":"Rocannon's World","author":"Ursula Le Guin"},"square_2":{"status":"complete","book":"The Maid","author":"Nita Prose"},"square_3":{"status":"complete","book":"I Am Ozzy","author":"Ozzy Osbourne"},"square_4":{"status":"complete","book":"Water Moon","author":"Samantha Sotto"},"square_5":{"status":"complete","book":"Lonesome Dove","author":"Larry McMurtry"},"square_6":{"status":"complete","book":"Wicked","author":"Gregory Maguire"},"square_7":{"status":"complete","book":"Star Wars Vol. 1 (Issues 1 - 37, 2015)","author":"Jason Aaron"},"square_8":{"status":"complete","book":"Along Came a Spider","author":"James Patterson"},"square_9":{"status":"complete","book":"The Eye of the Minds","author":"James Dashner"},"square_10":{"status":"complete","book":"Neuromancer","author":"William Gibson"},"square_11":{"status":"complete","book":"The Last Wish","author":"Andrzej Sapkowski"},"square_12":{"status":"complete","book":"The Path of Daggers","author":"Robert Jordan"},"square_13":{"status":"complete","book":"Angel of Vengance","author":"Preston & Child"},"square_14":{"status":"complete","book":"Certain Dark Things","author":"Silvia Moreno-Garcia"},"square_15":{"status":"complete","book":"Demon Slayer","author":"Koyoharu Gotouge"},"square_16":{"status":"complete","book":"Blood in the Garden","author":"Chris Herring"},"square_17":{"status":"complete","book":"Elder Race","author":"Adrian Tchaikovsky"},"square_18":{"status":"complete","book":"Wool Omnibus","author":"Hugh Howey"},"square_19":{"status":"complete","book":"Artificial Intelligence: A Guide for Thinking Humans","author":"Melanie Mitchell"},"square_20":{"status":"complete","book":"Close to Death","author":"Anthony Horowitz"},"square_21":{"status":"complete","book":"Stugotz’s Personal Record Book","author":"Jon ‘Stugotz’ Weiner"},"square_22":{"status":"complete","book":"Murtagh","author":"Christopher Paolini"},"square_23":{"status":"complete","book":"The Priory of the Orange Tree","author":"Samatha Shannon"},"square_24":{"status":"complete","book":"The Fork, the Witch, and the Worm","author":"Cristopher Paolini"}},"Charles Sharman-Casual":{"square_3":{"status":"complete","book":"I, Robot- Isaac Asimov","author":""},"square_6":{"status":"complete","book":"Wicked","author":"Gregory McGuire"}},"Leila McGraw-Casual":{"square_0":{"status":"complete","book":"The Song of Achilles","author":"Madeline Miller"},"square_2":{"status":"complete","book":"The Ministry of Time\" is the debut novel of Kaliane Bradley.","author":""},"square_3":{"status":"complete","book":"Sunrise on the Reaping\" Suzanne Collins","author":""},"square_4":{"status":"complete","book":"Actually going to use \"Martha Stewart Weddings Ideas & Inspiration\" for this tile since I read that book front to back and really only picked it up from the library because of its cover.","author":""},"square_5":{"status":"complete","book":"L O L","author":""},"square_6":{"status":"complete","book":"People We Meet on Vacation","author":"Emily Henry"},"square_7":{"status":"complete","book":"11/22/63","author":"Stephen King"},"square_8":{"status":"complete","book":"Pelican Brief","author":""},"square_10":{"status":"complete","book":"When the Day Comes\" (Timeless, #1)","author":"Gabrielle Meyer - Christian Fiction"},"square_12":{"status":"complete","book":"The Little Book of Hygge: Danish Secrets to Happy Living","author":"Meik Wiking"},"square_13":{"status":"complete","book":"The House in the Cerulean Sea","author":"TJ Klune"},"square_16":{"status":"complete","book":"True Biz: A Novel","author":"Sara Novic read with Jac"},"square_17":{"status":"complete","book":"The Secret Lives of Colour","author":"Kassia St"},"square_20":{"status":"complete","book":"Alone","author":"Lisa Gardner and enjoyed it"},"square_22":{"status":"complete","book":"Piranesi","author":"Susanna Clarke"},"square_23":{"status":"complete","book":"Wicked: The Life and Times of the Wicked Witch of the West","author":"Gregory Maguire"},"square_24":{"status":"complete","book":"Christmas Days","author":"Jeanette Winterson"}},"Chris McGraw-Casual":{"square_1":{"status":"complete","book":"The Road","author":"Cormac McCarthy"},"square_3":{"status":"complete","book":"Making Movies","author":"Sidney Lumet"},"square_10":{"status":"complete","book":"The Seven Visitations of Sydney Burgess","author":"Andy Marino"},"square_12":{"status":"complete","book":"Before the Coffee Gets Cold","author":"Toshikazu Kawaguchi"},"square_14":{"status":"complete","book":"Erasure","author":"Percival Everett"},"square_15":{"status":"complete","book":"Dungeon Meshi","author":"Ryoko Kui"},"square_16":{"status":"complete","book":"The Locked Door","author":"Frieda McFadden"},"square_20":{"status":"complete","book":"Alone","author":"Lisa Gardner"},"square_21":{"status":"complete","book":"","author":""},"square_22":{"status":"complete","book":"Ubik","author":"Philip K Dick"},"square_24":{"status":"complete","book":"Exhalation","author":"Ted Chiang"}},"Kim Beasley-Casual":{"square_0":{"status":"complete","book":"Til We Have Faces","author":"C.S. Lewis"},"square_1":{"status":"complete","book":"The works of Christina Rossetti,","author":""},"square_2":{"status":"complete","book":"The Unexpected Journey","author":"Emma Hemming Willis"},"square_3":{"status":"complete","book":"Prairie Fires","author":"Caroline Fraser"},"square_4":{"status":"complete","book":"Midnight Library","author":""},"square_5":{"status":"complete","book":"The Hound of the Baskervilles","author":""},"square_6":{"status":"complete","book":"Little Fires Everywhere","author":"Celeste Ng"},"square_7":{"status":"complete","book":"Wolf Hall","author":""},"square_8":{"status":"complete","book":"A stone for a pillow: part of the Genesis trilogy","author":"Madeline L’Engle"},"square_9":{"status":"complete","book":"God Emperor of Dune","author":"Frank Herbert"},"square_10":{"status":"complete","book":"Astrophysics for people in a hurry","author":"Neil DeGrasse Tyson"},"square_11":{"status":"complete","book":"Beartown","author":"Frederik Backman"},"square_12":{"status":"complete","book":"Greenlights","author":"Matthew McConaughey"},"square_13":{"status":"complete","book":"Parable of the Sower","author":""},"square_14":{"status":"complete","book":"The Other Wes Moore","author":"Wes Moore"},"square_15":{"status":"complete","book":"They Called Us Enemy","author":""},"square_16":{"status":"complete","book":"True Biz","author":""},"square_17":{"status":"complete","book":"Little book of Hygge","author":"Meik Wiking Beartown"},"square_18":{"status":"complete","book":"Still Alice","author":"Lisa Genova"},"square_19":{"status":"complete","book":"Lies my Teacher Told Me, By James Loewen","author":""},"square_20":{"status":"complete","book":"Death on the Nile","author":"Agatha Christie"},"square_21":{"status":"complete","book":"Sunflower Cafe","author":""},"square_22":{"status":"complete","book":"Artemis","author":"Andy Weir Refugee"},"square_23":{"status":"complete","book":"Impossible creatures","author":""},"square_24":{"status":"complete","book":"Other options: Ted Chiang, Buried Deep,  Neighbors and other stories","author":""}},"Ashley Weekley-Casual":{"square_0":{"status":"complete","book":"Hexed","author":""},"square_1":{"status":"complete","book":"Exes & O's","author":""},"square_2":{"status":"complete","book":"Loving a Vampire is Total Chaos","author":""},"square_4":{"status":"complete","book":"Between the Pines","author":""},"square_14":{"status":"complete","book":"Butterfly Effect","author":"Ruby Rana"},"square_16":{"status":"complete","book":"What Lies in the Woods","author":""},"square_17":{"status":"complete","book":"Problematic Summer Romance","author":""},"square_18":{"status":"complete","book":"Bloom","author":"EJ Blaise"},"square_20":{"status":"complete","book":"All The Missing Pieces","author":""},"square_22":{"status":"complete","book":"Fight","author":""},"square_23":{"status":"complete","book":"Onyx Storm","author":""}},"Ashley Crouthamel-Casual":{"square_1":{"status":"complete","book":"Dead tired","author":""},"square_2":{"status":"complete","book":"Mostly what God does","author":""},"square_3":{"status":"complete","book":"Stranger things graphic novel","author":""},"square_4":{"status":"complete","book":"The mysterious bakery on rue de Paris","author":""},"square_5":{"status":"complete","book":"Huck finn","author":""},"square_6":{"status":"complete","book":"Small Things Like These","author":""},"square_7":{"status":"complete","book":"Thrawn","author":""},"square_8":{"status":"complete","book":"Monster blood","author":""},"square_10":{"status":"complete","book":"Eager (micro history)","author":""},"square_11":{"status":"complete","book":"Human acts","author":""},"square_12":{"status":"complete","book":"Faith Jimmy Carter","author":""},"square_13":{"status":"complete","book":"A sea of unspoken things","author":""},"square_14":{"status":"complete","book":"Slow noodles","author":""},"square_15":{"status":"complete","book":"Flavor girls","author":""},"square_16":{"status":"complete","book":"True biz","author":""},"square_17":{"status":"complete","book":"Recognizing the stranger (uk)","author":""},"square_18":{"status":"complete","book":"How to protect bookstores and why","author":""},"square_19":{"status":"complete","book":"Travel as a Political Act","author":"Rick Steves"},"square_20":{"status":"complete","book":"All the colors of the dark","author":""},"square_21":{"status":"complete","book":"Let them theory","author":""},"square_22":{"status":"complete","book":"Jaws","author":""},"square_23":{"status":"complete","book":"Onyx storm","author":""}},"Jared Beasley-Casual":{"square_3":{"status":"complete","book":"The Rap Year Book","author":""},"square_6":{"status":"complete","book":"Thursday Murder Club","author":""},"square_8":{"status":"complete","book":"The Handmaid's Tale","author":""},"square_12":{"status":"complete","book":"Walkable City: How Downtown Can Save America","author":""},"square_13":{"status":"complete","book":"Hail Mary Project","author":""},"square_15":{"status":"complete","book":"Teenage Mutant Ninja Turtles: The Last Ronin","author":"Lost Years"},"square_17":{"status":"complete","book":"Three Body Problem","author":""},"square_22":{"status":"complete","book":"Who (The A Method for Hiring)","author":""}},"Sam DiNardo-Casual":{"square_0":{"status":"complete","book":"The Boy Called Christmas","author":""},"square_1":{"status":"complete","book":"The Religious Potential of the Child","author":"Sophia Cavalletti"},"square_2":{"status":"complete","book":"The Curse of the Wolf King...🤢","author":""},"square_3":{"status":"complete","book":"Moneyball","author":"Michael Lewis"},"square_4":{"status":"complete","book":"Hannah's Children","author":""},"square_5":{"status":"complete","book":"Anna Karenina","author":""},"square_6":{"status":"complete","book":"Charlotte's Web","author":"EB White"},"square_7":{"status":"complete","book":"Mutiny on the Bounty","author":""},"square_8":{"status":"complete","book":"Whoah. Love the Witcher series","author":"that is my vote!"},"square_9":{"status":"complete","book":"Iron Gold","author":""},"square_10":{"status":"complete","book":"Attack on Titan","author":""},"square_11":{"status":"complete","book":"I Believe in Love","author":""},"square_12":{"status":"complete","book":"The Hunger Games","author":""},"square_13":{"status":"complete","book":"Shutter Island","author":""},"square_14":{"status":"complete","book":"Parable of the Sower","author":"Octavia Butler"},"square_15":{"status":"complete","book":"Ultimate X-Men: Tomorrow People","author":""},"square_16":{"status":"complete","book":"Wilderness Within","author":"Sister Josephine Garret"},"square_17":{"status":"complete","book":"Interior Freedom","author":""},"square_18":{"status":"complete","book":"The innkeeper and the fugitive","author":""},"square_19":{"status":"complete","book":"Light Bringer","author":"Pierce Brown"},"square_20":{"status":"complete","book":"The Hunter Tana French","author":""},"square_21":{"status":"complete","book":"","author":""},"square_22":{"status":"complete","book":"Mockingjay","author":""},"square_23":{"status":"complete","book":"The Last Wish","author":"Andrzej Sapkowski"},"square_24":{"status":"complete","book":"Scenes From Childhood","author":"Jon Fosse"}},"Wendy Hall-Casual":{"square_1":{"status":"complete","book":"The Women of Arlington Hall","author":""},"square_2":{"status":"complete","book":"Remarkably Bright Creatures","author":""},"square_3":{"status":"complete","book":"Into the Great Beyond","author":""},"square_4":{"status":"complete","book":"Florence Adler Swims Forever","author":""},"square_5":{"status":"complete","book":"Anne of Green Gables","author":""},"square_6":{"status":"complete","book":"Little House on the Prairie","author":""},"square_7":{"status":"complete","book":"Not sure how \"distant\" is distant, but this book takes place in the early 1900's and also more modern day.  With some dips of ancient Egypt - and you can't get much more distant than that.","author":""},"square_11":{"status":"complete","book":"My Friends","author":""},"square_12":{"status":"complete","book":"","author":""},"square_14":{"status":"complete","book":"Silver Sparrow","author":""},"square_16":{"status":"complete","book":"Theo of Golden","author":""},"square_17":{"status":"complete","book":"Here One Moment","author":""},"square_18":{"status":"complete","book":"Love and Saffron","author":""},"square_19":{"status":"complete","book":"Wish you Well","author":""},"square_20":{"status":"complete","book":"The Life You Bury","author":""},"square_22":{"status":"complete","book":"Forever","author":"Judy Blume"},"square_24":{"status":"complete","book":"Waiting for the Long Night Moon","author":""}},"Travis Jones-Casual":{"square_12":{"status":"complete","book":"UnClobber: Rethinking Our Misuse of the Bible on Homosexuality","author":"Colby Martin"},"square_14":{"status":"complete","book":"Interior Chinatown","author":"Charles Yu"},"square_16":{"status":"complete","book":"Eye-opening and simultaneously gut-churning!","author":""},"square_19":{"status":"complete","book":"Feminism Is For Everybody: Passionate Politics by bell hooks","author":""},"square_24":{"status":"complete","book":"All Boy Aren't Blue","author":"George M. Johnson"}},"Lauren Bowen-Casual":{"square_14":{"status":"complete","book":"The leavers","author":"Lisa Ko"},"square_17":{"status":"complete","book":"","author":""},"square_20":{"status":"complete","book":"Everyone in my family has killed someone","author":""}},"Tracy Mills-Casual":{"square_0":{"status":"complete","book":"The Big Bad Wolf-Christine Waren","author":""},"square_1":{"status":"complete","book":"The 6th Target-James Patterson","author":""},"square_2":{"status":"complete","book":"Thornhaven Season 1-Morgan Rice","author":""},"square_3":{"status":"complete","book":"Pandora's Daughter-Iris Johansen","author":""},"square_4":{"status":"complete","book":"Warlord\" Angela Knight","author":""},"square_5":{"status":"complete","book":"Treasure Island","author":"Robert Louis Stevenson"},"square_6":{"status":"complete","book":"The Eye of the World-Robert Jordan-Wheel of Time","author":""},"square_7":{"status":"complete","book":"Adding on behalf of my mom: \"The autobiography of Benjamin Franklin and Other Writings","author":"Benjamin Frankin\""},"square_8":{"status":"complete","book":"Rise 1968 & Where have all the flowers gone.","author":""},"square_9":{"status":"complete","book":"Katherina Gambit-Death Becomes Her-Michael Anderle","author":""},"square_10":{"status":"complete","book":"Master Class","author":""},"square_11":{"status":"complete","book":"Wisdom of Confucius","author":""},"square_12":{"status":"complete","book":"The Job-Janet Evanovich","author":""},"square_13":{"status":"complete","book":"An Easy Death","author":""},"square_14":{"status":"complete","book":"Life's Too Short-Daris Rucker","author":""},"square_15":{"status":"complete","book":"Moby Dick-Herman Melville","author":""},"square_16":{"status":"complete","book":"The Big Kahuna","author":""},"square_17":{"status":"complete","book":"","author":""},"square_18":{"status":"complete","book":"Thornhaven Season 1-Morgan Rice","author":""},"square_19":{"status":"complete","book":"Unlucky 13","author":"James Patterson"},"square_20":{"status":"complete","book":"Eight Days to Live\" Iris Johansen","author":""},"square_21":{"status":"complete","book":"Chasing the Night-Iris Johansen","author":""},"square_22":{"status":"complete","book":"Eve-Iris Johansen","author":""},"square_23":{"status":"complete","book":"Demons of New Chicago","author":""},"square_24":{"status":"complete","book":"Joe Quinn-Bonnie-Iris Johansen","author":""}},"Michael Wilcher-Casual":{"square_1":{"status":"complete","book":"Tractatus Logico-Philosophicus","author":"Ludwig Wittgenstein"},"square_2":{"status":"complete","book":"I don't think I'll ever have the privilege of reading anything like this ever again. Extremely difficult, indirect, lyrical, transcendent, violent, grey war.","author":""},"square_3":{"status":"complete","book":"A Month in Siena","author":"Hisham Matar"},"square_4":{"status":"complete","book":"Something incredible","author":""},"square_5":{"status":"complete","book":"The Master & Margarita","author":"Mikhail Bulgakov"},"square_6":{"status":"complete","book":"The novella \"Babette's Feast\" in this collection was turned into a pretty amazing film. It is up for debate whether the movie or the novella is more magical.","author":""},"square_7":{"status":"complete","book":"The Anathemata","author":"David Jones"},"square_8":{"status":"complete","book":"The Lectures on Divine Humanity","author":"Vladimir Sergeyevich Solovyov"},"square_9":{"status":"complete","book":"The Shadow of the Torturer","author":"Gene Wolf"},"square_10":{"status":"complete","book":"Initiation into Hermetics","author":"Franz Bardon"},"square_11":{"status":"complete","book":"The Dhammapada (\"Sayings of the Buddha,\" Pali Canon Version)","author":""},"square_12":{"status":"complete","book":"Aspects of Truth","author":"Catherine Pickstock"},"square_13":{"status":"complete","book":"The Book of Sand/Shakespeare's Memory","author":"Jorge Luis Borges"},"square_14":{"status":"complete","book":"Black Skin, White Masks","author":"Frantz Fanon first"},"square_15":{"status":"complete","book":"Jujutsu Kaisen","author":"Gege Akutami"},"square_16":{"status":"complete","book":"A Room of One's Own","author":"Virginia Woolf"},"square_17":{"status":"complete","book":"Wisdom & Metaphor","author":"Jan Zwicky"},"square_18":{"status":"complete","book":"Plato's Symposium (I feel like I'm cheating on this one)","author":""},"square_19":{"status":"complete","book":"Truly the best of Cambridge Platonism. Lady Conway's short posthumous treatise had a massive influence on Leibniz's critique of Descartes. I had the sense reading this that she was one of the few people ACTUALLY thinking. Even though she has some really weird principles about the human body (for instance, that a donated organ would die along with its original owner even if the donee was still living), she just RIPS out some really beautiful metaphysics that makes me love the whole world. She basically thought that even dust has a quasi-conscious grasp of the love of the Creator. So amazing.","author":""},"square_20":{"status":"complete","book":"Pale Fire","author":"Vladimir Nabokov"},"square_21":{"status":"complete","book":"The Buddha's Way","author":"Hammalawa Saddhatissa"},"square_22":{"status":"complete","book":"Poetic, spare, philosophical. Clear winner of the 2024 Booker Prize, but plotless. Reminds me of an eco-dread Kore-Eda film, just watching people in a box. A bit moralistic.","author":""},"square_23":{"status":"complete","book":"A Midsummer Night's Dream","author":"William Shakespeare"},"square_24":{"status":"complete","book":"Can't recommend this book enough.","author":""}},"Jac Evans-Casual":{"square_0":{"status":"complete","book":"Clytemnestra","author":"Costanza Cosati"},"square_2":{"status":"complete","book":"The Irresistible Urge to Fall for your enemy","author":"Brigitte Knightly"},"square_4":{"status":"complete","book":"Emily Wilde's Encyclopaedia of Faeries","author":""},"square_6":{"status":"complete","book":"Slow Horses","author":"Mick Herron"},"square_7":{"status":"complete","book":"My Calamity Jane (1876)","author":"Cynthia Hand"},"square_11":{"status":"complete","book":"DallerGut Dream Department Store","author":""},"square_13":{"status":"complete","book":"The Last Mapmaker","author":"Christina Soontornvat"},"square_14":{"status":"complete","book":"It's Elementary","author":"Elise Bryant"},"square_17":{"status":"complete","book":"Alan Bradley","author":""},"square_18":{"status":"complete","book":"Quicksilver","author":"Callie Hart"},"square_19":{"status":"complete","book":"I really enjoyed this series! It's definitely YA but a little scary and fun. You should try it for sure.","author":""},"square_20":{"status":"complete","book":"I skipped a couple books and started back at the fifth in the series. CR podcast said that's when it really gets going.","author":""},"square_21":{"status":"complete","book":"The Secret Lives of Country Gentleman","author":""},"square_22":{"status":"complete","book":"Caraval","author":"Stephanie Garber"},"square_23":{"status":"complete","book":"Shield of Sparrows","author":"Devney Perry"},"square_24":{"status":"complete","book":"Poirot Investigates","author":"Agatha Christie"}},"Haven Hall-Casual":{"square_10":{"status":"complete","book":"Swing","author":""},"square_16":{"status":"complete","book":"The Anxious Generation","author":""},"square_17":{"status":"complete","book":"Born a Crime","author":""}},"Jordan Crouthamel-Casual":{"square_1":{"status":"complete","book":"Building the cycling city","author":"Melissa Bruntlett"},"square_6":{"status":"complete","book":"Small things like these","author":"Claire Keegan"},"square_13":{"status":"complete","book":"House on cerulean sea","author":""},"square_14":{"status":"complete","book":"Yellowface- RF Kuang","author":""},"square_20":{"status":"complete","book":"Murder of Quality- John le Carre","author":""},"square_23":{"status":"complete","book":"Poppy War -RF Kuang","author":""}},"Beth Palmer-Casual":{"square_0":{"status":"complete","book":"Where the Wild Ladies Are","author":"Aoko Matsuda"},"square_1":{"status":"complete","book":"Jane Eyre","author":"Charlotte Brontë"},"square_2":{"status":"complete","book":"Becoming","author":"Michelle Obama"},"square_3":{"status":"complete","book":"Talking as Fast as I Can","author":"Lauren Graham"},"square_4":{"status":"complete","book":"Wild Love","author":"Elsie Silver"},"square_5":{"status":"complete","book":"Pilgrims Progress","author":"John Bunyan"},"square_6":{"status":"complete","book":"One Day","author":"David Nicholls"},"square_7":{"status":"complete","book":"Connie","author":"Connie Chung"},"square_8":{"status":"complete","book":"Walk Two Moons","author":"Sharon Creech"},"square_9":{"status":"complete","book":"The Martian","author":"Andy Weir"},"square_10":{"status":"complete","book":"Rose","author":"Li-Young Lee"},"square_11":{"status":"complete","book":"Tokyo Ueno Station","author":"Yu Miri translates by Morgan Giles"},"square_12":{"status":"complete","book":"","author":""},"square_13":{"status":"complete","book":"Piranesi","author":"Susanna Clarke"},"square_14":{"status":"complete","book":"Xochitl Gonzalez “Anita de Monte Laughs Last","author":""},"square_15":{"status":"complete","book":"Halfway There: A Graphic Memoir of Self-Discovery","author":"Christine Mari"},"square_16":{"status":"complete","book":"The Fragile Threads of Power","author":""},"square_17":{"status":"complete","book":"Water Moon","author":"Samantha Soto Yambao"},"square_18":{"status":"complete","book":"Halfway There","author":"Christine Mari Inzer"},"square_19":{"status":"complete","book":"Ta Nehisi Cotes “Between the World and Me","author":""},"square_20":{"status":"complete","book":"Butter","author":"Asako Yuzuki"},"square_21":{"status":"complete","book":"Home Therapy","author":"Anita Yokota"},"square_22":{"status":"complete","book":"1984","author":"George Orwell"},"square_23":{"status":"complete","book":"Shades of Magic Trilogy","author":""},"square_24":{"status":"complete","book":"The Position of Spoons","author":"Deborah Levy"}},"TJ Stinnett-Casual":{"square_22":{"status":"complete","book":"Circe","author":""},"square_23":{"status":"complete","book":"The Blood of Elves","author":""},"square_24":{"status":"complete","book":"The Last Wish","author":""}},"Ryan Evans-Ambitious":{"square_0":{"status":"complete","book":"Pale Fire","author":"Vladimir Nabokov"},"square_1":{"status":"complete","book":"The Ballad of Songbirds & Snakes","author":"Suzanne Collins"},"square_2":{"status":"complete","book":"Girl in a Band","author":"Kim Gordon"},"square_3":{"status":"complete","book":"Eruption","author":"Michael Crichton & James Patterson"},"square_4":{"status":"complete","book":"Red Harvest","author":"Joe Schreiber"},"square_5":{"status":"complete","book":"Traction","author":"Gino Wickman"},"square_6":{"status":"complete","book":"Firekeeper’s Daugher","author":"Angeline Boulley"},"square_7":{"status":"complete","book":"The Watchmaker’s Daughter","author":"CJ Archer"},"square_8":{"status":"complete","book":"Orbital","author":"Samantha Harvey"},"square_9":{"status":"complete","book":"Fight Club","author":"Chuck Palahniuk"},"square_10":{"status":"complete","book":"Murder in the Mews","author":"Agatha Christie"},"square_11":{"status":"complete","book":"Interior Chinatown","author":"Charles Yu"},"square_12":{"status":"complete","book":"So Lucky","author":"Nicola Griffith"},"square_13":{"status":"complete","book":"11/22/63","author":"Stephen King"},"square_14":{"status":"complete","book":"Girls to the Front: The True Story of the Riot Grrrl Revolution","author":"Sara Marcus"},"square_15":{"status":"complete","book":"The Long Walk","author":"Richard Bachman (Stephen King)"}},"Leila McGraw-Ambitious":{"square_2":{"status":"complete","book":"Forgot I read this! I enjoyed it.","author":""},"square_3":{"status":"complete","book":"Sunrise on the Reaping","author":"Suzanne Collins"},"square_4":{"status":"complete","book":"Onyx Storm","author":"Rebecca Yarros"},"square_5":{"status":"complete","book":"The Secret Lives of Color","author":"Kassia St"},"square_7":{"status":"complete","book":"The Wood at Midwinter","author":"Susanna Clark recommended by Chris McGraw"},"square_8":{"status":"complete","book":"Piranesi","author":"Susanna Clarke who won \"Winner of the Women's Prize 2021\" and\"Winner of The Kitschies' 2021\""},"square_9":{"status":"complete","book":"The Locked Door","author":"Freida McFadden with Raquel's Book Club <<hated it"},"square_11":{"status":"complete","book":"The Adventures of Captain Underpants","author":"Dav Pilkey"},"square_12":{"status":"complete","book":"Flamboyants: The Queer Harlem Renaissance I Wish I'd Known","author":"George M"},"square_13":{"status":"complete","book":"Wicked Enchantment\" poems","author":"Wanda Coleman. Recommended by the staff at Scuppernong Books in Greensboro"}},"Kim Beasley-Ambitious":{"square_0":{"status":"complete","book":"The Bell Jar","author":"Sylvia Plath"},"square_1":{"status":"complete","book":"Yellowface","author":""},"square_2":{"status":"complete","book":"The Other Wes Moore","author":"Wes Moore"},"square_3":{"status":"complete","book":"Sunrise on the Reaping","author":"Suzanne Collins"},"square_4":{"status":"complete","book":"The Lion Women of Tehran","author":""},"square_5":{"status":"complete","book":"I read so much nonfiction, I couldn't figure out a subject I haven't read. I think physics is one of the few. And I think he's hilarious, so this has been on my list for awhile.","author":""},"square_6":{"status":"complete","book":"Firekeeper's daughter","author":""},"square_7":{"status":"complete","book":"Whoah. I need updates every 100 pages if you read Mistborn. 1 total reaction Kimberly Beasley reacted with ♥️ at 01/02/2025, 9:40 PM UTC","author":""},"square_8":{"status":"complete","book":"Timothy Egan","author":"The Worst Hard Time"},"square_9":{"status":"complete","book":"True Biz","author":"Ashley C, Jaq, and Leila"},"square_10":{"status":"complete","book":"Hound of the Baskervilles","author":"Sir Arthur Conan Doyle"},"square_11":{"status":"complete","book":"Audiobook listening while traveling.","author":""},"square_12":{"status":"complete","book":"Interior Chinatown,","author":""},"square_13":{"status":"complete","book":"Migrations","author":"Charlotte"},"square_14":{"status":"complete","book":"When They Call You a Terrorist: A Black Lives Matter Memoir","author":""},"square_15":{"status":"complete","book":"the Cuckoo's Calling","author":"Robert Galbraith"}},"Ashley Crouthamel-Ambitious":{"square_1":{"status":"complete","book":"Thrawn","author":""},"square_2":{"status":"complete","book":"On the hippie trail","author":""},"square_3":{"status":"complete","book":"Onyx storm","author":""},"square_4":{"status":"complete","book":"All the colors of the dark","author":""},"square_5":{"status":"complete","book":"Travel as a political act","author":"Rick Steve’s"},"square_6":{"status":"complete","book":"Slow noodles","author":""},"square_7":{"status":"complete","book":"Small things like these (Jeremy)","author":""},"square_8":{"status":"complete","book":"Recognizing the stranger: on Palestine and narrative","author":""},"square_9":{"status":"complete","book":"True biz","author":""},"square_10":{"status":"complete","book":"Huck Finn","author":""},"square_11":{"status":"complete","book":"A sea of unspoken things","author":""},"square_13":{"status":"complete","book":"Jaws tales and tails","author":""},"square_14":{"status":"complete","book":"How to protect bookstores and why","author":""},"square_15":{"status":"complete","book":"The mysterious bakery","author":""}},"Chelsea Adams-Ambitious":{"square_4":{"status":"complete","book":"The Syndicater","author":"Runyx"},"square_9":{"status":"complete","book":"Calling Bullshit","author":"Carl T. Bergstrom & Jevin D. West"},"square_14":{"status":"complete","book":"Demon Copperhead","author":"Barbara Kingsolver"}},"Sam DiNardo-Ambitious":{"square_0":{"status":"complete","book":"In God We Trust All OthersMust Pay Cash","author":"Jean shepherd"},"square_1":{"status":"complete","book":"Little Thieves","author":"Margret Owen"},"square_2":{"status":"complete","book":"The Autobiography of Saint Gemma Galgani","author":"Gemma Galgani"},"square_3":{"status":"complete","book":"The Summer War","author":"Naomi Novik"},"square_4":{"status":"complete","book":"Dark Age","author":"Pierce Brown"},"square_5":{"status":"complete","book":"Good Inside","author":"Dr Becky"},"square_6":{"status":"complete","book":"Warrior Girl Unearthed","author":""},"square_7":{"status":"complete","book":"Pinocchio","author":""},"square_8":{"status":"complete","book":"Lonesome Dove (Pulitzer)","author":""},"square_9":{"status":"complete","book":"Atmosphere","author":"Taylor Jenkins Reid"},"square_10":{"status":"complete","book":"A Room With A View","author":""},"square_11":{"status":"complete","book":"The Inheritance Games","author":"Jennifer Lynn Barnes"},"square_12":{"status":"complete","book":"Carrie Soto is Back","author":"Taylor Jenkins Reid"},"square_13":{"status":"complete","book":"Hamnet","author":"Maggie O'Farrell"},"square_14":{"status":"complete","book":"Five for Sorrow, Ten for Joy","author":"Rumer Godden"},"square_15":{"status":"complete","book":"An Anne Bronte Novel","author":""}},"Michael Wilcher-Ambitious":{"square_0":{"status":"complete","book":"The Master & Margarita","author":"Mikhail Bulgakov"},"square_1":{"status":"complete","book":"Frankenstein","author":"Mary Shelley"},"square_2":{"status":"complete","book":"One Word: LYRICISM","author":""},"square_3":{"status":"complete","book":"Not yet published, but forthcoming edition compiled by my supervisor. A good run playing the Weasel.","author":""},"square_4":{"status":"complete","book":"Vardaman's mother is a fish.","author":""},"square_5":{"status":"complete","book":"On Imagination","author":"Henry Corbin"},"square_7":{"status":"complete","book":"Holloway","author":"Robert MacFarlane"},"square_8":{"status":"complete","book":"Blindness","author":"Jose Saramago"},"square_9":{"status":"complete","book":"Pale Fire","author":"Vladimir Nabokov"},"square_10":{"status":"complete","book":"The Necessary Angel: Essays on the Imagination and Reality","author":"Wallace Stevens"},"square_11":{"status":"complete","book":"Measure for Measure","author":"William Shakespeare"},"square_12":{"status":"complete","book":"Under the Net","author":"Iris Murdoch"},"square_13":{"status":"complete","book":"Orbital","author":"Samantha Harvey"},"square_14":{"status":"complete","book":"geez louise, guys. I keep thinking I've found all my religious trauma, but this book helped (if that's the word) me find a lot more.","author":""},"square_15":{"status":"complete","book":"Daguerrotypes (And Other Essays)","author":"Isak Denisen"}},"Jac Evans-Ambitious":{"square_3":{"status":"complete","book":"Deep End","author":"Ali Hazelwood"},"square_4":{"status":"complete","book":"The London Seance Society","author":"Sarah Penner"},"square_9":{"status":"complete","book":"True Biz","author":""},"square_10":{"status":"complete","book":"Murder on the Links","author":"Agatha Christie"},"square_11":{"status":"complete","book":"Mate","author":"Ali Hazelwood"},"square_12":{"status":"complete","book":"The House in the Cerulean Sea","author":"T.J. Klune"},"square_15":{"status":"complete","book":"The Soulmate Equation","author":"Christina Lauren"}},"Beth Palmer-Ambitious":{"square_0":{"status":"complete","book":"A Wrinkle in Time","author":"Madeleine L'Engle"},"square_1":{"status":"complete","book":"Where the Wild Ladies are","author":"Aoko Matsuda"},"square_2":{"status":"complete","book":"The Third Gilmore Girl","author":"Emily Bishop"},"square_3":{"status":"complete","book":"Sunrise on the Reaping","author":"Suzanne Collins"},"square_4":{"status":"complete","book":"The Fragile Threads of Power","author":"VE Schwab"},"square_5":{"status":"complete","book":"Everything is Tuberculosis","author":"John Green"},"square_6":{"status":"complete","book":"The Lone Ranger and Tonto Fistfight in Heaven","author":"Sherman Alexie"},"square_7":{"status":"complete","book":"Becoming","author":"Michelle Obama"},"square_8":{"status":"complete","book":"Tokyo Ueno Station","author":"Yu Miri winner of National Book Award"},"square_9":{"status":"complete","book":"Atmosphere","author":"Taylor Jenkins Reid"},"square_10":{"status":"complete","book":"1984","author":"George Orwell"},"square_11":{"status":"complete","book":"A Conjuring of Light","author":"VE Schwab"},"square_12":{"status":"complete","book":"Anita de Monte Laughs Last","author":"Xochitl Gonzalez"},"square_13":{"status":"complete","book":"Water Moon recommended at Prince Books","author":""},"square_14":{"status":"complete","book":"Ta Nehisi Coates “Between the World and Me","author":""},"square_15":{"status":"complete","book":"Jane Eyre","author":"Currer Bell aka Charlotte Brontë"}},"Ryan Evans-Elite":{"square_0":{"status":"complete","book":"Zastrozzi","author":"Percy Shelley"},"square_1":{"status":"complete","book":"The Seven Husbands of Evelyn Hugo","author":"Taylor Jenkins Reid"},"square_2":{"status":"complete","book":"Zero: The Biography of a Dangerous Idea","author":"Charles Seife"},"square_3":{"status":"complete","book":"Dungeon Crawler Carl","author":"Matt Dinniman"},"square_4":{"status":"complete","book":"Taylor Jenkins Reid","author":"The Seven Husbands of Evelyn Hugo, Malibu Rising, Daisy Jones & The Six"},"square_5":{"status":"complete","book":"A Room with a View","author":"E.M. Forster"},"square_6":{"status":"complete","book":"All Boys Aren't Blue","author":"George M. Johnson"},"square_7":{"status":"complete","book":"The Fork, the Witch, and the Worm","author":"Cristopher Paolini"},"square_8":{"status":"complete","book":"Trilogy","author":"Jon Fosse"}},"Leila McGraw-Elite":{"square_1":{"status":"complete","book":"Shanghailanders:A Novel","author":"Juli Min in June"},"square_3":{"status":"complete","book":"Finished it in May.","author":""},"square_4":{"status":"complete","book":"Read \"Lion Among Men","author":""},"square_5":{"status":"complete","book":"Rest Is Resistance: A Manifesto","author":"Tricia Hersey - read as part of Raquel's book club in February"},"square_7":{"status":"complete","book":"Breakfast at Tiffany's","author":"Truman Capote read 02"}},"Kim Beasley-Elite":{"square_0":{"status":"complete","book":"Walden","author":""},"square_1":{"status":"complete","book":"Little Fires Everywhere","author":"Celeste Ng"},"square_2":{"status":"complete","book":"Uncommon Grounds","author":""},"square_3":{"status":"complete","book":"Interior Chinatown","author":""},"square_4":{"status":"complete","book":"Jodi Picoult","author":""},"square_5":{"status":"complete","book":"All in Her Head","author":""},"square_6":{"status":"complete","book":"The Bell Jar","author":"Sylvia Plath"},"square_7":{"status":"complete","book":"Dear Ijeawele, or A Feminist Manifesto in Fifteen Suggestions","author":"Chimamanda Ngozi Adichie"},"square_8":{"status":"complete","book":"The Other Name","author":"Jon Fosse"}},"Ashley Crouthamel-Elite":{"square_0":{"status":"complete","book":"Pride and prejudice","author":""},"square_1":{"status":"complete","book":"All the colors of the dark","author":""},"square_2":{"status":"complete","book":"Eager","author":""},"square_3":{"status":"complete","book":"Small things like these","author":""},"square_4":{"status":"complete","book":"Rick Steve’s","author":""},"square_5":{"status":"complete","book":"A family matter","author":"read with Jenna"},"square_6":{"status":"complete","book":"Huck Finn","author":""},"square_7":{"status":"complete","book":"Recognizing the stranger","author":""},"square_8":{"status":"complete","book":"Human acts","author":""}},"Sam DiNardo-Elite":{"square_0":{"status":"complete","book":"Zastrozzi","author":"Percy Shelley"},"square_1":{"status":"complete","book":"Pale Fire","author":"Vladimir Nobokov"},"square_2":{"status":"complete","book":"A Call to a Deeper Love - The Correspondence of Louis and Zelie Martin","author":""},"square_3":{"status":"complete","book":"Cell","author":"Stephen King"},"square_4":{"status":"complete","book":"Iron Gold, Dark Age, Lightbringer (Pierce Brown)","author":""},"square_5":{"status":"complete","book":"Breakfast at Tiffany's","author":""},"square_6":{"status":"complete","book":"The Outsiders","author":""},"square_7":{"status":"complete","book":"Uniformity to God's Will","author":"St Alphonsus Liguori"},"square_8":{"status":"complete","book":"Scenes from Childhood","author":"Jon Fosse"}},"Michael Wilcher-Elite":{"square_0":{"status":"complete","book":"So many sneeeeeeaky turns of phrase in this one. Amazing couple of recognition scenes. A lot of interesting questions about the nature of poetry, truth, and falsehood. Kind of insane how the blend of tragic, comic, and epic all melds into one.","author":""},"square_1":{"status":"complete","book":"Anecdotes of Destiny","author":"Isak Denisen"},"square_2":{"status":"complete","book":"boring Oxford don type book","author":""},"square_3":{"status":"complete","book":"Theosophy, Imagination, Tradition: Studies in Western Esotericism","author":"Antoine Faivre"},"square_4":{"status":"complete","book":"Sorry I don’t know how to use Google sheets on my phone!","author":""},"square_5":{"status":"complete","book":"Difficult to put down, but almost impossible to understand. Rose is notorious for equivocation. Feel like this is just an expanded version of \"Love's Work\" (highly recommended for life) + a few essays in \"Modernity and Judaism.\" The intro chapter alone is worth the whole book, but I'm just too stupid to understand what happens in the last two chapters.","author":""},"square_6":{"status":"complete","book":"Black Skin, White Masks","author":"Frantz Fanon"},"square_7":{"status":"complete","book":"Othello","author":"William Shakespeare"},"square_8":{"status":"complete","book":"This was soooo repetitive but very cool Re-opened","author":""}},"Jac Evans-Elite":{"square_1":{"status":"complete","book":"The Amalfi Curse","author":"Sarah Penner"},"square_4":{"status":"complete","book":"Veronica Speedwell Series","author":"Deanna Raybourn"},"square_5":{"status":"complete","book":"Good Spirits","author":"BK Borrison"},"square_7":{"status":"complete","book":"The Mysterious Affair at Styles","author":"Agatha Christie"}},"Jordan Crouthamel-Elite":{"square_2":{"status":"complete","book":"The Hundred Years War on Palestine","author":""},"square_4":{"status":"complete","book":"Poppy war trilogy","author":""},"square_7":{"status":"complete","book":"Murder of Quality -John le Carre","author":""}},"Beth Palmer-Elite":{"square_0":{"status":"complete","book":"Pilgrims Progress","author":"John Bunyan"},"square_1":{"status":"complete","book":"The Fragile Threads of Power","author":"VE Schwab"},"square_2":{"status":"complete","book":"Everything is Tuberculosis","author":"John Green"},"square_3":{"status":"complete","book":"Just for the Summer","author":"Abby Jiminez"},"square_4":{"status":"complete","book":"The Shades of Magic Trilogy","author":"VE Schwab"},"square_5":{"status":"complete","book":"The Garden Within","author":"Dr. Anita Phillips"},"square_6":{"status":"complete","book":"1984","author":"George Orwell"},"square_7":{"status":"complete","book":"Rose","author":"Li-Young Lee"},"square_8":{"status":"complete","book":"The Wild Iris","author":"Louise Glück 2020 Winner"}},"Ryan Evans-Bonus Challenge":{"square_0":{"status":"complete","book":"A Boy Called Christmas","author":"Matt Haig"},"square_1":{"status":"complete","book":"Queen's Shadow","author":"E.K. Johnston"},"square_2":{"status":"complete","book":"The Women","author":"Kristin Hannah"},"square_3":{"status":"complete","book":"Listen to This","author":"Alex Ross"},"square_5":{"status":"complete","book":"Sunrise on the a Reaping","author":"Suzanne Collins"},"square_6":{"status":"complete","book":"Galatea","author":"Madeline Miller"},"square_7":{"status":"complete","book":"Carl's Doomsday Scenario","author":"Matt Dinniman"},"square_8":{"status":"complete","book":"The Raven","author":"Edgar Allen Poe"},"square_9":{"status":"complete","book":"Star Wars: Darth Bane: Path of Destruction","author":"Drew Karpyshyn"},"square_10":{"status":"complete","book":"Mutiny on the Bounty","author":"Charles Bernard Nordhoff"},"square_11":{"status":"complete","book":"The Night Gardener","author":"Jonathan Auxier"},"square_12":{"status":"complete","book":"The Outsiders","author":"S.E. Hinton"},"square_14":{"status":"complete","book":"The Last Seance: Tales of the Supernatural","author":"Agatha Christie"},"square_15":{"status":"complete","book":"Parable of the Sower","author":"Octavia Butler"}},"Beth Palmer-Bonus Challenge":{"square_0":{"status":"complete","book":"The Secret Garden: A Graphic Novel","author":""},"square_1":{"status":"complete","book":"The Friend Zone","author":"Abby Jimenez"},"square_2":{"status":"complete","book":"True Biz","author":"Sara Novic"},"square_3":{"status":"complete","book":"What the Dog Saw","author":"Malcolm Gladwell from The New Yorker"},"square_4":{"status":"complete","book":"Connie","author":"Connie Chung"},"square_5":{"status":"complete","book":"Wild Eyes","author":"Elsie Silver"},"square_6":{"status":"complete","book":"Sonny’s Blues","author":"James Baldwin"},"square_7":{"status":"complete","book":"Jaws","author":"Peter Benchley"},"square_8":{"status":"complete","book":"Haiku Illustrated translated","author":"Hart Larrabee"},"square_9":{"status":"complete","book":"Wild Love","author":"Elsie Silver"},"square_10":{"status":"complete","book":"12 Angry Men","author":"Reginald Rose"},"square_11":{"status":"complete","book":"Half Sick of Shadows","author":"Laura Sebastian"},"square_12":{"status":"complete","book":"The Bell Jar","author":"Sylvia Plath"},"square_13":{"status":"complete","book":"11/22/63","author":"Stephen King"},"square_14":{"status":"complete","book":"The Heiress","author":"Rachel Hawkins"},"square_15":{"status":"complete","book":"Honey & Spice","author":"Bolu Babalola"}},"Wendy Hall-Bonus Challenge":{"square_1":{"status":"complete","book":"Pretty much every thing I read","author":""},"square_2":{"status":"complete","book":"Unclobber","author":""},"square_4":{"status":"complete","book":"A bigger and bigger portion of books I \"read\" are audiobooks.  Still struggling with if this is \"reading,\" but I am working on embracing it.","author":""},"square_5":{"status":"complete","book":"Little House on the Prairie","author":""},"square_6":{"status":"complete","book":"Show Don't Tell","author":""},"square_7":{"status":"complete","book":"Bright Young Women","author":""},"square_9":{"status":"complete","book":"Not sure how much I ended up enjoying it, but \"The Paradise Problem","author":""},"square_10":{"status":"complete","book":"The Outsiders","author":""},"square_11":{"status":"complete","book":"The Eyes and the Impossible","author":""},"square_12":{"status":"complete","book":"Anne of Green Gables","author":""},"square_15":{"status":"complete","book":"A Long Walk to Freedom","author":""}},"Kim Beasley-Bonus Challenge":{"square_0":{"status":"complete","book":"The Five: The Lives of Jack the Ripper's Women","author":"Hallie Rubenhold Genre: True Crime"},"square_1":{"status":"complete","book":"David and Goliath: Underdogs, Misfits, and the Art of Battling Giants","author":"Malcolm Gladwell"},"square_2":{"status":"complete","book":"Dying of Whiteness","author":"Jonathan Metzl"},"square_3":{"status":"complete","book":"Bone of the bone","author":"sarah smarsh"},"square_4":{"status":"complete","book":"I Who Have Never Known Men","author":""},"square_5":{"status":"complete","book":"Ready Player Two","author":""},"square_6":{"status":"complete","book":"And Every Morning the Way Home Gets Longer and Longer","author":"Fredrik Backman"},"square_7":{"status":"complete","book":"The Body Keeps the Score Emily, Alisa, Shanna, Courtney","author":""},"square_8":{"status":"complete","book":"Christina Rosetti","author":""},"square_9":{"status":"complete","book":"Finlay Donnovan","author":""},"square_10":{"status":"complete","book":"Parable of the Sower","author":""},"square_11":{"status":"complete","book":"Impossible Creatures","author":"Katherine Rundell Vanishing Act"},"square_12":{"status":"complete","book":"Where the Red Fern Grows","author":""},"square_13":{"status":"complete","book":"East of Eden","author":"John Steinbeck"},"square_14":{"status":"complete","book":"The Night Gardener","author":""},"square_15":{"status":"complete","book":"Radiance of Tomorrow","author":""}},"Ashley Crouthamel-Bonus Challenge":{"square_0":{"status":"complete","book":"Summer guests","author":""},"square_1":{"status":"complete","book":"Faith Jimmy Carter","author":""},"square_2":{"status":"complete","book":"Breaking cover","author":""},"square_4":{"status":"complete","book":"Brief history of thailand","author":""},"square_5":{"status":"complete","book":"Red queen","author":""},"square_7":{"status":"complete","book":"Being Jewish after the destruction of Gaza (Jordan)","author":""},"square_8":{"status":"complete","book":"Poems and prayers","author":""},"square_9":{"status":"complete","book":"Still Bobbi","author":""},"square_10":{"status":"complete","book":"The princess bride","author":""},"square_11":{"status":"complete","book":"The book of doors","author":""},"square_12":{"status":"complete","book":"Breakfast at Tiffany’s","author":""},"square_13":{"status":"complete","book":"Sunrise on the reaping","author":""},"square_14":{"status":"complete","book":"Dead house","author":""},"square_15":{"status":"complete","book":"Witches guide to magical in keeping","author":""}},"Michael Wilcher-Bonus Challenge":{"square_0":{"status":"complete","book":"Alchemy: The Poetry of Matter","author":"Brian Cotnoir"},"square_1":{"status":"complete","book":"The Edge of Words","author":"Rowan Williams"},"square_2":{"status":"complete","book":"Multiculturalism","author":"Charles Taylor et. al."},"square_3":{"status":"complete","book":"Pirates of the Ayahuasca","author":"Sarah Miller: https://www"},"square_4":{"status":"complete","book":"Beauty: A Very Short Introduction","author":"Roger Scruton"},"square_5":{"status":"complete","book":"Encyclopedia, Pt. 1 (Science of Logic)","author":"GWF Hegel"},"square_6":{"status":"complete","book":"The Rose of Paracelsus","author":"Jorge Luis Borges"},"square_7":{"status":"complete","book":"If This Is a Man","author":"Primo Levi"},"square_8":{"status":"complete","book":"After You Were, I Am","author":"Camille Ralphs"},"square_9":{"status":"complete","book":"Holloway","author":"Robert MacFarlane"},"square_10":{"status":"complete","book":"Love's Labour's Lost","author":"William Shakespeare"},"square_11":{"status":"complete","book":"The Book of Sand/Shakespeare's Memory","author":"Jorge Luis Borges"},"square_12":{"status":"complete","book":"The Merchant of Venice","author":"WIlliam Shakespeare"},"square_13":{"status":"complete","book":"Black Skin, White Masks","author":"Frantz Fanon"},"square_14":{"status":"complete","book":"Initiation into Hermetics","author":"Franz Bardon"},"square_15":{"status":"complete","book":"Black Skin, White Masks","author":"Frantz Fanon"}},"Sam DiNardo-Bonus Challenge":{"square_4":{"status":"complete","book":"White Fire","author":""},"square_5":{"status":"complete","book":"Catching Fire","author":""},"square_13":{"status":"complete","book":"The Religious Potential of the Child","author":"Sophia Cavalletti"}},"Jac Evans-Bonus Challenge":{"square_4":{"status":"complete","book":"The Inheritance Games","author":""},"square_9":{"status":"complete","book":"All of my romance reads","author":""}},"Leila McGraw-Bonus Challenge":{"square_1":{"status":"complete","book":"Joie: A Parisian's Guide to Celebrating the Good Life","author":"Ajiri Aki"},"square_7":{"status":"complete","book":"The Garden Within","author":"Dr"},"square_14":{"status":"complete","book":"In the Company of Witches\" Auralee Wallace","author":""}}}};
+
+        // ---------- YEARS ----------
+        const YEARS = {
+            2027: {
+                users: USERS_2027,
+                categories: CATEGORIES_2027,
+                bonusTitle: 'Read 52 Poems (A Poem a Week)', // PLACEHOLDER
+                collections: TEST_MODE
+                    ? { cards: 'test_cards_2027', comments: 'test_comments_2027', poems: 'test_poems_2027' }
+                    : { cards: 'cards_2027', comments: 'comments_2027', poems: 'poems_2027' },
+                lockDate: null
+            },
+            2025: {
+                users: DATA_2025.users,
+                categories: { Casual: DATA_2025.categories.Casual, Ambitious: DATA_2025.categories.Ambitious, Elite: DATA_2025.categories.Elite },
+                bonusCard: DATA_2025.categories['Bonus Challenge'], // 2025 bonus was a 4x4 card (not poems)
+                bonusTitle: '2025 Bonus Card',
+                staticCards: DATA_2025.cards,
+                collections: { cards: null, comments: null, poems: null },
+                lockDate: '2026-01-01'
+            },
+            2026: {
+                users: USERS_2026,
+                categories: CATEGORIES_2026,
+                bonusTitle: 'Read 52 Poems (A Poem a Week)',
+                collections: { cards: 'cards', comments: 'comments', poems: 'poems' },
+                lockDate: '2027-01-08' // view-only from this date (grace week for late December books)
+            }
+        };
+        const CURRENT_YEAR = '2027';
+        const PAST_YEARS = ['2026', '2025']; // newest first
+
+        // Everyone who has played before (for "claim your name")
+        const ALL_PAST_NAMES = [...new Set(PAST_YEARS.flatMap((y) => YEARS[y].users))].sort();
+
+        // ⚡ = blacked out all 3 cards in any past year (calculated automatically)
+        // Manual fixes if the data is ever wrong: { 'Name': ['2025'] }
+        const EXTRA_BOLTS = {};
+        const NO_BOLTS = {};
+        let SWEEPERS = new Map(); // name -> [years]
+
+        const NameWithBolt = ({ name }) => {
+            const [open, setOpen] = useState(false);
+            const years = SWEEPERS.get(name);
+            if (!name) return null;
+            if (!years || !years.length) return <>{name}</>;
+            const label = `Completed all cards: ${years.join(', ')}`;
+            return (
+                <span style={{ whiteSpace: 'nowrap' }}>
+                    {name}{' '}
+                    <span
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={(e) => { e.stopPropagation(); setOpen(!open); if (!open) setTimeout(() => setOpen(false), 3000); }}
+                        style={{ position: 'relative', cursor: 'pointer' }}
+                    >
+                        ⚡
+                        {open && (
+                            <span style={{
+                                position: 'absolute', bottom: '130%', left: '50%', transform: 'translateX(-50%)',
+                                background: '#333', color: '#fff', fontSize: '0.8rem', fontStyle: 'normal', fontWeight: 400,
+                                padding: '0.3rem 0.6rem', borderRadius: '6px', whiteSpace: 'nowrap', zIndex: 2000
+                            }}>
+                                {label}
+                            </span>
+                        )}
+                    </span>
+                </span>
+            );
+        };
+        const withBolt = (name) => <NameWithBolt name={name} />;
+
+        const isYearLocked = (year) => {
+            if (TEST_MODE && year === '2026') return true; // never touch real 2026 data from the test page
+            if (YEARS[year].staticCards) return true;
+            const lock = YEARS[year].lockDate;
+            return !!lock && new Date() >= new Date(lock + 'T00:00:00');
+        };
+
+        // Lucide icons as inline SVG components
+        const Menu = () => (
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        );
+        
+        const X = () => (
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        );
+        
+        const BookOpen = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+            </svg>
+        );
+        
+        const Info = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+        );
+        
+        const Award = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="8" r="7"></circle>
+                <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>
+            </svg>
+        );
+        
+        const Heart = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+        );
+        
+        const Star = ({ size = 20, fill = 'none', stroke = 'currentColor', strokeWidth = 2 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={stroke} strokeWidth={strokeWidth}>
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+        );
+        
+        const MoreVertical = ({ size = 18, stroke = 'currentColor' }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2">
+                <circle cx="12" cy="12" r="1"></circle>
+                <circle cx="12" cy="5" r="1"></circle>
+                <circle cx="12" cy="19" r="1"></circle>
+            </svg>
+        );
+
+        const MessageCircle = ({ size = 16 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+        );
+        
+        const ChevronDown = ({ size = 20 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+        );
+        
+        const Clock = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+        );
+
+        const HelpCircle = () => (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+        );
+        
+        const SearchableDropdown = ({ value, onChange, options, placeholder, format = (o) => o }) => {
+            const [isOpen, setIsOpen] = useState(false);
+            const [searchTerm, setSearchTerm] = useState('');
+            const dropdownRef = useRef(null);
+            const inputRef = useRef(null);
+
+            useEffect(() => {
+                const handleClickOutside = (event) => {
+                    if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                        setIsOpen(false);
+                        setSearchTerm('');
+                    }
+                };
+
+                document.addEventListener('mousedown', handleClickOutside);
+                return () => document.removeEventListener('mousedown', handleClickOutside);
+            }, []);
+
+            const filteredOptions = options.filter(option =>
+                option.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+
+            const handleSelect = (option) => {
+                onChange(option);
+                setIsOpen(false);
+                setSearchTerm('');
+            };
+
+            return (
+                <div ref={dropdownRef} style={{ position: 'relative', width: '100%' }}>
+                    <div
+                        onClick={() => {
+                            setIsOpen(!isOpen);
+                            if (!isOpen) {
+                                setTimeout(() => inputRef.current?.focus(), 0);
+                            }
+                        }}
+                        style={{
+                            width: '100%',
+                            padding: '1rem',
+                            fontSize: '1.1rem',
+                            border: `2px solid ${isOpen ? THEME.primary : THEME.accent}`,
+                            borderRadius: '10px',
+                            backgroundColor: THEME.bg,
+                            color: THEME.primary,
+                            fontFamily: "'Crimson Text', serif",
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            transition: 'all 0.2s ease',
+                            boxShadow: isOpen ? `0 4px 8px rgba(${THEME.primaryRgb}, 0.15)` : `0 2px 4px rgba(${THEME.primaryRgb}, 0.1)`,
+                            outline: 'none'
+                        }}
+                    >
+                        <span style={{ flex: 1, color: value ? THEME.primary : '#999' }}>
+                            {value ? format(value) : placeholder}
+                        </span>
+                        <ChevronDown />
+                    </div>
+
+                    {isOpen && (
+                        <div style={{
+                            position: 'absolute',
+                            top: '100%',
+                            left: 0,
+                            right: 0,
+                            marginTop: '0.5rem',
+                            backgroundColor: '#fff',
+                            border: `2px solid ${THEME.primary}`,
+                            borderRadius: '10px',
+                            boxShadow: '0 8px 16px rgba(0,0,0,0.15)',
+                            zIndex: 1000,
+                            maxHeight: '300px',
+                            overflow: 'hidden',
+                            display: 'flex',
+                            flexDirection: 'column'
+                        }}>
+                            <div style={{ padding: '0.75rem', borderBottom: '1px solid #e0e0e0' }}>
+                                <input
+                                    ref={inputRef}
+                                    type="text"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    placeholder="Type to search..."
+                                    style={{
+                                        width: '100%',
+                                        padding: '0.75rem',
+                                        fontSize: '1rem',
+                                        border: `1px solid ${THEME.accent}`,
+                                        borderRadius: '6px',
+                                        outline: 'none',
+                                        fontFamily: "'Crimson Text', serif",
+                                        color: THEME.primary
+                                    }}
+                                    onClick={(e) => e.stopPropagation()}
+                                />
+                            </div>
+
+                            <div style={{
+                                overflowY: 'auto',
+                                maxHeight: '240px'
+                            }}>
+                                {filteredOptions.length === 0 ? (
+                                    <div style={{
+                                        padding: '1rem',
+                                        color: '#999',
+                                        textAlign: 'center',
+                                        fontStyle: 'italic'
+                                    }}>
+                                        No names found
+                                    </div>
+                                ) : (
+                                    filteredOptions.map((option, index) => (
+                                        <div
+                                            key={index}
+                                            onClick={() => handleSelect(option)}
+                                            style={{
+                                                padding: '1rem',
+                                                cursor: 'pointer',
+                                                borderBottom: index < filteredOptions.length - 1 ? '1px solid #f0f0f0' : 'none',
+                                                backgroundColor: option === value ? THEME.squareBg : 'transparent',
+                                                transition: 'background-color 0.15s'
+                                            }}
+                                            onMouseEnter={(e) => e.target.style.backgroundColor = THEME.squareBg}
+                                            onMouseLeave={(e) => e.target.style.backgroundColor = option === value ? THEME.squareBg : 'transparent'}
+                                        >
+                                            {format(option)}
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const LoginScreen = ({ onLogin }) => {
+            const [password, setPassword] = useState('');
+            const [error, setError] = useState(false);
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (password.toLowerCase() === PASSWORD) {
+                    sessionStorage.setItem(AUTH_KEY, 'true');
+                    onLogin();
+                } else {
+                    setError(true);
+                    setPassword('');
+                    setTimeout(() => setError(false), 2000);
+                }
+            };
+
+            return (
+                <div style={{
+                    minHeight: '100vh',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    backgroundColor: THEME.bg,
+                    fontFamily: "'Crimson Text', serif",
+                    padding: '2rem'
+                }}>
+                    <img 
+                        src="https://raw.githubusercontent.com/evansryan2498-oss/stayliterary/main/StayLitLogoV2.png"
+                        alt="Stay Literary"
+                        style={{
+                            height: 'clamp(150px, 25vw, 250px)',
+                            width: 'auto',
+                            marginBottom: '3rem',
+                            display: 'block'
+                        }}
+                    />
+                    <form onSubmit={handleSubmit} style={{
+                        width: '100%',
+                        maxWidth: '400px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '1.5rem'
+                    }}>
+                        <div>
+                            <label style={{
+                                display: 'block',
+                                marginBottom: '0.75rem',
+                                fontSize: '1.3rem',
+                                fontWeight: 600,
+                                color: THEME.primary,
+                                textAlign: 'center'
+                            }}>
+                                Enter Password
+                            </label>
+                            <input
+                                type="password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                placeholder="Password"
+                                autoFocus
+                                style={{
+                                    width: '100%',
+                                    padding: '1.25rem',
+                                    fontSize: '1.2rem',
+                                    border: error ? '2px solid #d32f2f' : `2px solid ${THEME.primary}`,
+                                    borderRadius: '10px',
+                                    backgroundColor: '#fff',
+                                    color: THEME.primary,
+                                    fontFamily: "'Crimson Text', serif",
+                                    outline: 'none',
+                                    textAlign: 'center',
+                                    transition: 'border-color 0.2s',
+                                    boxSizing: 'border-box'
+                                }}
+                            />
+                            <p style={{
+                                fontSize: '0.9rem',
+                                fontStyle: 'italic',
+                                color: THEME.primary,
+                                opacity: 0.6,
+                                marginTop: '0.75rem',
+                                textAlign: 'center',
+                                lineHeight: 1.4
+                            }}>
+                                Ennyn Durin Aran StayLit. Pedo Mellon a Minno. Im Ryan hain echant. Celebrimbor o Eregion teithant i thiw hin.
+                            </p>
+                            {error && (
+                                <p style={{
+                                    color: '#d32f2f',
+                                    fontSize: '1rem',
+                                    marginTop: '0.5rem',
+                                    textAlign: 'center'
+                                }}>
+                                    Incorrect password. Please try again.
+                                </p>
+                            )}
+                        </div>
+                        <button
+                            type="submit"
+                            style={{
+                                width: '100%',
+                                padding: '1.25rem',
+                                fontSize: '1.2rem',
+                                backgroundColor: THEME.primary,
+                                color: '#fff',
+                                border: 'none',
+                                borderRadius: '10px',
+                                cursor: 'pointer',
+                                fontWeight: 600,
+                                fontFamily: "'Crimson Text', serif",
+                                transition: 'background-color 0.2s',
+                                boxSizing: 'border-box'
+                            }}
+                            onMouseOver={(e) => e.target.style.backgroundColor = THEME.primaryHover}
+                            onMouseOut={(e) => e.target.style.backgroundColor = THEME.primary}
+                        >
+                            Enter
+                        </button>
+                    </form>
+                </div>
+            );
+        };
+
+        const CommentModal = ({ docId, squareIndex, onClose, myName, isAdmin, collection, locked }) => {
+            const [comments, setComments] = useState([]);
+            const [newComment, setNewComment] = useState('');
+            const commenterName = myName || '';
+            const modalRef = useRef(null);
+            const MAX_CHARS = 150;
+
+            useEffect(() => {
+                loadComments();
+                
+                function handleClickOutside(event) {
+                    if (modalRef.current && !modalRef.current.contains(event.target)) {
+                        onClose();
+                    }
+                }
+                
+                document.addEventListener('mousedown', handleClickOutside);
+                return () => document.removeEventListener('mousedown', handleClickOutside);
+            }, []);
+
+            const loadComments = async () => {
+                const commentDocId = `${docId}-square_${squareIndex}`;
+                const doc = await db.collection(collection).doc(commentDocId).get();
+                if (doc.exists) {
+                    setComments(doc.data().comments || []);
+                }
+            };
+
+            const handleCommentChange = (e) => {
+                const text = e.target.value;
+                if (text.length <= MAX_CHARS) {
+                    setNewComment(text);
+                }
+            };
+
+            const handleDeleteComment = async (indexToDelete) => {
+                const commentDocId = `${docId}-square_${squareIndex}`;
+                const updatedComments = comments.filter((_, idx) => idx !== indexToDelete);
+                
+                await db.collection(collection).doc(commentDocId).set({
+                    comments: updatedComments
+                });
+
+                setComments(updatedComments);
+            };
+
+            const handleSubmit = async () => {
+                if (!newComment.trim() || !commenterName.trim()) return;
+                
+                const comment = {
+                    author: commenterName.trim(),
+                    text: newComment.trim(),
+                    timestamp: new Date().toISOString()
+                };
+
+                const commentDocId = `${docId}-square_${squareIndex}`;
+                const updatedComments = [...comments, comment];
+                
+                await db.collection(collection).doc(commentDocId).set({
+                    comments: updatedComments
+                });
+
+                setComments(updatedComments);
+                setNewComment('');
+            };
+
+            return (
+                <div
+                    ref={modalRef}
+                    style={{
+                        position: 'fixed',
+                        top: '50%',
+                        left: '50%',
+                        transform: 'translate(-50%, -50%)',
+                        backgroundColor: '#fff',
+                        border: `2px solid ${THEME.primary}`,
+                        borderRadius: '12px',
+                        padding: '1.5rem',
+                        width: '90%',
+                        maxWidth: '400px',
+                        maxHeight: '80vh',
+                        overflowY: 'auto',
+                        zIndex: 500,
+                        boxShadow: '0 8px 32px rgba(0,0,0,0.3)'
+                    }}
+                >
+                    <h3 style={{
+                        color: THEME.primary,
+                        marginBottom: '1rem',
+                        fontSize: '1.3rem',
+                        fontWeight: 600
+                    }}>
+                        Comments
+                    </h3>
+                    
+                    <div style={{ marginBottom: '1rem', maxHeight: '200px', overflowY: 'auto' }}>
+                        {comments.length === 0 ? (
+                            <div style={{
+                                color: THEME.primary,
+                                opacity: 0.6,
+                                fontStyle: 'italic',
+                                textAlign: 'center',
+                                padding: '1rem'
+                            }}>
+                                No comments yet. Be the first!
+                            </div>
+                        ) : (
+                            comments.map((comment, idx) => (
+                                <div key={idx} style={{
+                                    backgroundColor: '#f8f9fa',
+                                    padding: '0.75rem',
+                                    borderRadius: '8px',
+                                    marginBottom: '0.75rem',
+                                    borderLeft: `3px solid ${THEME.primary}`,
+                                    position: 'relative'
+                                }}>
+                                    {!locked && (isAdmin || comment.author === myName) && <button
+                                        onClick={() => handleDeleteComment(idx)}
+                                        style={{
+                                            position: 'absolute',
+                                            top: '0.5rem',
+                                            right: '0.5rem',
+                                            background: 'none',
+                                            border: 'none',
+                                            color: '#d32f2f',
+                                            cursor: 'pointer',
+                                            fontSize: '0.85rem',
+                                            padding: '0.25rem',
+                                            opacity: 0.7
+                                        }}
+                                        title="Delete comment"
+                                    >
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d32f2f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                            <polyline points="3 6 5 6 21 6"></polyline>
+                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                            <line x1="10" y1="11" x2="10" y2="17"></line>
+                                            <line x1="14" y1="11" x2="14" y2="17"></line>
+                                        </svg>
+                                    </button>}
+                                    <div style={{
+                                        color: THEME.primary,
+                                        fontWeight: 600,
+                                        marginBottom: '0.25rem',
+                                        fontSize: '0.95rem',
+                                        paddingRight: '1.5rem'
+                                    }}>
+                                        {withBolt(comment.author)}
+                                    </div>
+                                    <div style={{
+                                        color: THEME.primary,
+                                        fontSize: '0.95rem'
+                                    }}>
+                                        {comment.text}
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+
+                    {locked ? (
+                        <div style={{ borderTop: '1px solid #e0e0e0', paddingTop: '1rem', textAlign: 'center', fontStyle: 'italic', opacity: 0.7, color: THEME.primary }}>
+                            Archived year. Comments are view-only.
+                        </div>
+                    ) : (
+                    <div style={{ borderTop: '1px solid #e0e0e0', paddingTop: '1rem' }}>
+                        <div style={{ fontSize: '0.95rem', opacity: 0.7, marginBottom: '0.5rem' }}>Commenting as {myName}</div>
+                        <textarea
+                            value={newComment}
+                            onChange={handleCommentChange}
+                            placeholder="Add a comment..."
+                            style={{
+                                width: '100%',
+                                padding: '0.75rem',
+                                fontSize: '1rem',
+                                border: `2px solid ${THEME.accent}`,
+                                borderRadius: '8px',
+                                backgroundColor: THEME.bg,
+                                color: THEME.primary,
+                                fontFamily: "'Crimson Text', serif",
+                                resize: 'vertical',
+                                minHeight: '60px',
+                                marginBottom: '0.5rem',
+                                outline: 'none',
+                                boxSizing: 'border-box'
+                            }}
+                        />
+                        <div style={{
+                            fontSize: '0.85rem',
+                            color: newComment.length === MAX_CHARS ? '#d32f2f' : THEME.primary,
+                            opacity: 0.7,
+                            marginBottom: '0.5rem'
+                        }}>
+                            {newComment.length}/{MAX_CHARS}
+                        </div>
+                        <button
+                            onClick={handleSubmit}
+                            disabled={!newComment.trim() || !commenterName.trim()}
+                            style={{
+                                padding: '0.75rem 1.5rem',
+                                fontSize: '1rem',
+                                backgroundColor: (newComment.trim() && commenterName.trim()) ? THEME.primary : '#ccc',
+                                color: '#fff',
+                                border: 'none',
+                                borderRadius: '8px',
+                                cursor: (newComment.trim() && commenterName.trim()) ? 'pointer' : 'not-allowed',
+                                fontWeight: 600,
+                                fontFamily: "'Crimson Text', serif"
+                            }}
+                        >
+                            Post Comment
+                        </button>
+                    </div>
+                    )}
+                </div>
+            );
+        };
+        // ---------- SIGN IN ----------
+        const authInputStyle = () => ({
+            width: '100%',
+            padding: '1rem',
+            fontSize: '1.1rem',
+            border: `2px solid ${THEME.primary}`,
+            borderRadius: '10px',
+            backgroundColor: '#fff',
+            color: THEME.primary,
+            fontFamily: "'Crimson Text', serif",
+            outline: 'none',
+            boxSizing: 'border-box'
+        });
+
+        const authButtonStyle = (filled = true) => ({
+            width: '100%',
+            padding: '1rem',
+            fontSize: '1.15rem',
+            backgroundColor: filled ? THEME.primary : '#fff',
+            color: filled ? '#fff' : THEME.primary,
+            border: `2px solid ${THEME.primary}`,
+            borderRadius: '10px',
+            cursor: 'pointer',
+            fontWeight: 600,
+            fontFamily: "'Crimson Text', serif",
+            boxSizing: 'border-box'
+        });
+
+        const friendlyAuthError = (error) => {
+            const map = {
+                'auth/invalid-email': 'That email address doesn’t look right.',
+                'auth/missing-password': 'Please enter a password.',
+                'auth/weak-password': 'Password needs at least 6 characters.',
+                'auth/email-already-in-use': 'That email already has an account. Try signing in.',
+                'auth/invalid-credential': 'Email or password is incorrect.',
+                'auth/wrong-password': 'Email or password is incorrect.',
+                'auth/user-not-found': 'No account with that email. Try creating one.',
+                'auth/popup-closed-by-user': 'Sign-in window was closed. Please try again.',
+                'auth/unauthorized-domain': 'This website isn’t approved for sign-in yet (Firebase → Authentication → Settings → Authorized domains).',
+                'auth/too-many-requests': 'Too many tries. Please wait a minute and try again.'
+            };
+            return map[error.code] || error.message;
+        };
+
+        const AuthScreen = () => {
+            const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
+            const [email, setEmail] = useState('');
+            const [password, setPassword] = useState('');
+            const [message, setMessage] = useState('');
+            const [isError, setIsError] = useState(false);
+            const [busy, setBusy] = useState(false);
+
+            const run = async (fn) => {
+                setBusy(true);
+                setMessage('');
+                try {
+                    await fn();
+                } catch (error) {
+                    setIsError(true);
+                    setMessage(friendlyAuthError(error));
+                }
+                setBusy(false);
+            };
+
+            const handleGoogle = () => run(() => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()));
+
+            const handleEmail = (e) => {
+                e.preventDefault();
+                run(() => mode === 'signin'
+                    ? auth.signInWithEmailAndPassword(email.trim(), password)
+                    : auth.createUserWithEmailAndPassword(email.trim(), password));
+            };
+
+            const handleReset = () => run(async () => {
+                if (!email.trim()) throw { message: 'Type your email above first, then tap "Forgot password?"' };
+                await auth.sendPasswordResetEmail(email.trim());
+                setIsError(false);
+                setMessage('Password reset email sent. Check your inbox.');
+            });
+
+            return (
+                <div style={{
+                    minHeight: '100vh',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    backgroundColor: THEME.bg,
+                    fontFamily: "'Crimson Text', serif",
+                    color: THEME.primary,
+                    padding: '2rem',
+                    boxSizing: 'border-box'
+                }}>
+                    <img
+                        src="https://raw.githubusercontent.com/evansryan2498-oss/stayliterary/main/StayLitLogoV2.png"
+                        alt="Stay Literary"
+                        style={{ height: 'clamp(130px, 22vw, 220px)', width: 'auto', marginBottom: '2rem', display: 'block' }}
+                    />
+                    <div style={{ width: '100%', maxWidth: '400px', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                        <button onClick={handleGoogle} disabled={busy} style={authButtonStyle(true)}>
+                            Continue with Google
+                        </button>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', opacity: 0.6 }}>
+                            <div style={{ flex: 1, height: '1px', background: THEME.primary }} />
+                            or
+                            <div style={{ flex: 1, height: '1px', background: THEME.primary }} />
+                        </div>
+
+                        <form onSubmit={handleEmail} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" autoComplete="email" style={authInputStyle()} />
+                            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} style={authInputStyle()} />
+                            <button type="submit" disabled={busy} style={authButtonStyle(false)}>
+                                {mode === 'signin' ? 'Sign in with email' : 'Create account'}
+                            </button>
+                        </form>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1rem' }}>
+                            <a href="#" onClick={(e) => { e.preventDefault(); setMode(mode === 'signin' ? 'signup' : 'signin'); setMessage(''); }} style={{ color: THEME.primary }}>
+                                {mode === 'signin' ? 'New here? Create an account' : 'Have an account? Sign in'}
+                            </a>
+                            {mode === 'signin' && (
+                                <a href="#" onClick={(e) => { e.preventDefault(); handleReset(); }} style={{ color: THEME.primary }}>
+                                    Forgot password?
+                                </a>
+                            )}
+                        </div>
+
+                        {message && (
+                            <p style={{ color: isError ? '#d32f2f' : '#2e7d32', textAlign: 'center', margin: 0 }}>{message}</p>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // ---------- CLAIM YOUR NAME (first sign-in only) ----------
+        const ClaimNameScreen = ({ user }) => {
+            const [claimed, setClaimed] = useState(null);
+            const [choice, setChoice] = useState('');
+            const [isNew, setIsNew] = useState(false);
+            const [newName, setNewName] = useState('');
+            const [error, setError] = useState('');
+            const [busy, setBusy] = useState(false);
+
+            useEffect(() => {
+                db.collection(CLAIMS_COLLECTION).get()
+                    .then((snap) => { const ids = []; snap.forEach((d) => ids.push(d.id)); setClaimed(ids); })
+                    .catch((e) => { console.error(e); setClaimed([]); });
+            }, []);
+
+            const availableNames = ALL_PAST_NAMES.filter((n) => !(claimed || []).includes(n));
+
+            const handleClaim = async () => {
+                const name = (isNew ? newName : choice).trim().replace(/\s+/g, ' ');
+                if (!name) return setError(isNew ? 'Please type your name.' : 'Please choose your name.');
+                if (name.length < 2 || name.length > 40 || name.includes('/')) return setError('Please use 2–40 characters (no slashes).');
+                setBusy(true);
+                setError('');
+                try {
+                    await db.runTransaction(async (t) => {
+                        const claimRef = db.collection(CLAIMS_COLLECTION).doc(name);
+                        const existing = await t.get(claimRef);
+                        if (existing.exists && existing.data().uid !== user.uid) {
+                            throw { message: `"${name}" is already taken. If that's you, message Ryan.` };
+                        }
+                        const now = new Date().toISOString();
+                        t.set(claimRef, { uid: user.uid, claimedAt: now });
+                        t.set(db.collection(PROFILES_COLLECTION).doc(user.uid), { name, email: user.email || '', createdAt: now });
+                    });
+                } catch (e) {
+                    setError(e.message || 'Something went wrong. Please try again.');
+                    setBusy(false);
+                }
+            };
+
+            return (
+                <div style={{
+                    minHeight: '100vh',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    backgroundColor: THEME.bg,
+                    fontFamily: "'Crimson Text', serif",
+                    color: THEME.primary,
+                    padding: '2rem',
+                    boxSizing: 'border-box',
+                    textAlign: 'center'
+                }}>
+                    <h2 style={{ fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', fontWeight: 600, margin: '0 0 0.5rem 0' }}>Welcome to Stay Lit!</h2>
+                    <p style={{ fontSize: '1.15rem', margin: '0 0 2rem 0', maxWidth: '420px' }}>
+                        {isNew ? 'What name should show on your card?' : 'Played before? Pick your name so your past cards follow you. You only do this once.'}
+                    </p>
+                    <div style={{ width: '100%', maxWidth: '400px', display: 'flex', flexDirection: 'column', gap: '1rem', textAlign: 'left' }}>
+                        {isNew ? (
+                            <input type="text" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="First and last name" style={authInputStyle()} />
+                        ) : claimed === null ? (
+                            <p style={{ textAlign: 'center' }}>Loading names...</p>
+                        ) : (
+                            <SearchableDropdown value={choice} onChange={setChoice} options={availableNames} placeholder="Choose your name..." />
+                        )}
+                        <button onClick={handleClaim} disabled={busy} style={authButtonStyle(true)}>
+                            {busy ? 'Saving...' : "That's me"}
+                        </button>
+                        <a href="#" onClick={(e) => { e.preventDefault(); setIsNew(!isNew); setError(''); }} style={{ color: THEME.primary, textAlign: 'center' }}>
+                            {isNew ? '← Back to the name list' : "I'm new (my name isn't listed)"}
+                        </a>
+                        <a href="#" onClick={(e) => { e.preventDefault(); auth.signOut(); }} style={{ color: THEME.primary, textAlign: 'center', opacity: 0.6, fontSize: '0.95rem' }}>
+                            Sign out
+                        </a>
+                        {error && <p style={{ color: '#d32f2f', textAlign: 'center', margin: 0 }}>{error}</p>}
+                    </div>
+                </div>
+            );
+        };
+
+        const BookBingoApp = () => {
+            const [isAuthenticated, setIsAuthenticated] = useState(!TEST_MODE); // test-page password gate only
+            const [authUser, setAuthUser] = useState(undefined); // undefined = checking
+            const [profile, setProfile] = useState(undefined);   // undefined = loading, null = no name yet
+            const [profileNames, setProfileNames] = useState([]);
+            const [currentPage, setCurrentPage] = useState('home');
+            const [menuOpen, setMenuOpen] = useState(false);
+            const [archiveYear, setArchiveYear] = useState(PAST_YEARS[0]);
+            const [selectedName, setSelectedName] = useState('');
+            const [selectedCategory, setSelectedCategory] = useState('Casual');
+            const [currentSquare, setCurrentSquare] = useState(null);
+            const [bookTitle, setBookTitle] = useState('');
+            const [bookAuthor, setBookAuthor] = useState('');
+            const [userData, setUserData] = useState({});
+            const [favorites, setFavorites] = useState({});
+            const [loading, setLoading] = useState(true);
+            const [loadError, setLoadError] = useState('');
+            const [commentModalOpen, setCommentModalOpen] = useState(null);
+            const [commentCounts, setCommentCounts] = useState({});
+            const [poemData, setPoemData] = useState([]);
+
+            useEffect(() => {
+                const authenticated = sessionStorage.getItem(AUTH_KEY);
+                if (authenticated === 'true') {
+                    setIsAuthenticated(true);
+                }
+            }, []);
+
+            useEffect(() => auth.onAuthStateChanged((user) => {
+                setAuthUser(user);
+                if (!user) setProfile(null);
+            }), []);
+
+            useEffect(() => {
+                if (!authUser) return;
+                setProfile(undefined);
+                return db.collection(PROFILES_COLLECTION).doc(authUser.uid).onSnapshot(
+                    (doc) => setProfile(doc.exists ? doc.data() : null),
+                    (error) => { console.error('Error loading profile:', error); setProfile(null); }
+                );
+            }, [authUser]);
+
+            useEffect(() => {
+                if (!authUser || !profile) return;
+                setSelectedName((prev) => prev || profile.name);
+                db.collection(PROFILES_COLLECTION).get()
+                    .then((snap) => {
+                        const names = [];
+                        snap.forEach((d) => { if (d.data().name) names.push(d.data().name); });
+                        setProfileNames(names.sort());
+                    })
+                    .catch((error) => console.error('Error loading people:', error));
+            }, [authUser, profile]);
+
+            const [sweepers, setSweepers] = useState(new Map());
+            SWEEPERS = sweepers;
+
+            useEffect(() => {
+                if (!authUser || !profile) return;
+                (async () => {
+                    const found = new Map();
+                    const add = (name, y) => found.set(name, [...new Set([...(found.get(name) || []), y])].sort());
+                    for (const y of [...PAST_YEARS].reverse()) {
+                        try {
+                            let docs = {};
+                            if (YEARS[y].staticCards) {
+                                docs = YEARS[y].staticCards;
+                            } else {
+                                const snap = await db.collection(YEARS[y].collections.cards).get();
+                                snap.forEach((d) => { docs[d.id] = d.data(); });
+                            }
+                            const isBlackout = (name, tier) => {
+                                const d = docs[`${name}-${tier}`];
+                                if (!d) return false;
+                                return YEARS[y].categories[tier].every((_, i) => d[`square_${i}`] && d[`square_${i}`].status === 'complete');
+                            };
+                            YEARS[y].users.forEach((name) => {
+                                if (['Casual', 'Ambitious', 'Elite'].every((t) => isBlackout(name, t))) add(name, y);
+                            });
+                        } catch (error) {
+                            console.error(`Error checking ${y} for ⚡:`, error);
+                        }
+                    }
+                    Object.entries(EXTRA_BOLTS).forEach(([name, ys]) => ys.forEach((y) => add(name, y)));
+                    Object.entries(NO_BOLTS).forEach(([name, ys]) => {
+                        const left = (found.get(name) || []).filter((y) => !ys.includes(y));
+                        left.length ? found.set(name, left) : found.delete(name);
+                    });
+                    setSweepers(found);
+                })();
+            }, [authUser, profile]);
+
+            const myName = profile ? profile.name : '';
+            const isAdmin = ADMINS.includes(myName);
+
+            // Year-driven config: home = current year, Past Years page = archive
+            const isArchive = currentPage === 'archive';
+            const selectedYear = isArchive ? archiveYear : CURRENT_YEAR;
+            THEME = THEMES[selectedYear];
+            const yearConfig = YEARS[selectedYear];
+            const cols = yearConfig.collections;
+            const users = isArchive ? yearConfig.users : (profileNames.length ? profileNames : [myName].filter(Boolean));
+            const locked = isYearLocked(selectedYear);
+            const isMine = !!selectedName && selectedName === myName;
+            const readOnly = locked || !isMine; // you can only edit your own card
+            const casualCategories = yearConfig.categories.Casual;
+            const ambitiousCategories = yearConfig.categories.Ambitious;
+            const eliteCategories = yearConfig.categories.Elite;
+
+            useEffect(() => {
+                if (!isAuthenticated || !profile) return;
+
+                const loadCommentCounts = async () => {
+                    if (!cols.comments) { setCommentCounts({}); return; }
+                    try {
+                    const snapshot = await db.collection(cols.comments).get();
+                    const counts = {};
+                    snapshot.forEach((doc) => {
+                        const data = doc.data();
+                        if (data.comments && data.comments.length > 0) {
+                            counts[doc.id] = data.comments.length;
+                        }
+                    });
+                    setCommentCounts(counts);
+                    } catch (error) {
+                        console.error('Error loading comments:', error);
+                        setCommentCounts({});
+                    }
+                };
+
+                loadCommentCounts();
+            }, [isAuthenticated, profile, commentModalOpen, selectedYear]);
+
+            useEffect(() => {
+                if (!isAuthenticated || !profile) return;
+
+                setLoading(true);
+                if (yearConfig.staticCards) {
+                    const data = {};
+                    Object.entries(yearConfig.staticCards).forEach(([docId, docData]) => {
+                        Object.keys(docData).forEach((key) => {
+                            if (key.startsWith('square_')) data[`${docId}-${key.replace('square_', '')}`] = docData[key];
+                        });
+                    });
+                    setUserData(data);
+                    setFavorites({});
+                    setLoadError('');
+                    setLoading(false);
+                    return;
+                }
+                const unsubscribe = db.collection(cols.cards).onSnapshot((snapshot) => {
+                    const data = {};
+                    const favs = {};
+                    
+                    snapshot.forEach((doc) => {
+                        const docData = doc.data();
+                        const docId = doc.id;
+                        
+                        Object.keys(docData).forEach((key) => {
+                            if (key.startsWith('square_')) {
+                                const squareIndex = key.replace('square_', '');
+                                const fullKey = `${docId}-${squareIndex}`;
+                                data[fullKey] = docData[key];
+                            } else if (key.startsWith('favorite_')) {
+                                const squareIndex = key.replace('favorite_', '');
+                                const fullKey = `${docId}-${squareIndex}`;
+                                favs[fullKey] = docData[key];
+                            }
+                        });
+                    });
+                    
+                    setUserData(data);
+                    setFavorites(favs);
+                    setLoadError('');
+                    setLoading(false);
+                }, (error) => {
+                    console.error('Error loading cards:', error);
+                    setUserData({});
+                    setFavorites({});
+                    setLoadError(`Couldn't load ${selectedYear} cards (${error.code || error.message}). Check the Firebase rules for "${cols.cards}".`);
+                    setLoading(false);
+                });
+
+                return () => unsubscribe();
+            }, [isAuthenticated, profile, selectedYear]);
+
+            useEffect(() => {
+                if (!isAuthenticated || !selectedName) return;
+
+                if (!cols.poems) { setPoemData([]); return; }
+                const poemDocId = `${selectedName}-poems`;
+                const unsubscribe = db.collection(cols.poems).doc(poemDocId).onSnapshot((doc) => {
+                    if (doc.exists) {
+                        const data = doc.data();
+                        setPoemData(data.poems || []);
+                    } else {
+                        setPoemData([]);
+                    }
+                });
+
+                return () => unsubscribe();
+            }, [isAuthenticated, selectedName, selectedYear]);
+            
+            const bonusIsCard = !!yearConfig.bonusCard;
+            const getGridSize = () => {
+                if (selectedCategory === 'Bonus Challenge' && bonusIsCard) return 4;
+                if (selectedCategory === 'Casual') return 5;
+                if (selectedCategory === 'Ambitious') return 4;
+                return 3;
+            };
+
+            const getCategories = () => {
+                if (selectedCategory === 'Bonus Challenge' && bonusIsCard) return yearConfig.bonusCard;
+                if (selectedCategory === 'Casual') return casualCategories;
+                if (selectedCategory === 'Ambitious') return ambitiousCategories;
+                return eliteCategories;
+            };
+
+            const getDocId = () => {
+                return `${selectedName}-${selectedCategory}`;
+            };
+
+            const getSquareState = (index) => {
+                const key = `${getDocId()}-${index}`;
+                return userData[key] || { status: 'not-started', book: '', author: '' };
+            };
+
+            const updateSquare = async (index, status, book = '', author = '') => {
+                if (readOnly) return;
+                const docId = getDocId();
+                const key = `${docId}-${index}`;
+                
+                const squareData = { status, book, author };
+                setUserData(prev => ({
+                    ...prev,
+                    [key]: squareData
+                }));
+
+                try {
+                    await db.collection(cols.cards).doc(docId).set({
+                        [`square_${index}`]: squareData,
+                        ownerUid: authUser.uid
+                    }, { merge: true });
+                } catch (error) {
+                    console.error('Error updating square:', error);
+                }
+            };
+
+            const toggleFavorite = async (index, e) => {
+                e.stopPropagation();
+                if (readOnly) return;
+                const docId = getDocId();
+                const key = `${docId}-${index}`;
+                const state = getSquareState(index);
+                
+                if (!state.book) return;
+                
+                const newFavStatus = !favorites[key];
+                setFavorites(prev => ({
+                    ...prev,
+                    [key]: newFavStatus
+                }));
+
+                try {
+                    await db.collection(cols.cards).doc(docId).set({
+                        [`favorite_${index}`]: newFavStatus,
+                        ownerUid: authUser.uid
+                    }, { merge: true });
+                } catch (error) {
+                    console.error('Error updating favorite:', error);
+                }
+            };
+
+            const isFavorited = (index) => {
+                const key = `${getDocId()}-${index}`;
+                return favorites[key] || false;
+            };
+
+            const getAllFavorites = () => {
+                const favList = [];
+                
+                Object.keys(favorites).forEach(key => {
+                    if (favorites[key] === true) {
+                        const data = userData[key];
+                        if (data && data.book) {
+                            const parts = key.split('-');
+                            const categoryIndex = parts.findIndex(p => 
+                                p === 'Casual' || p === 'Ambitious' || p === 'Elite'
+                            );
+                            const name = parts.slice(0, categoryIndex).join('-');
+                            
+                            favList.push({
+                                book: data.book,
+                                author: data.author || '',
+                                reader: name.replace(/-/g, ' ')
+                            });
+                        }
+                    }
+                });
+                
+                return favList;
+            };
+
+            const handleSquareClick = (index) => {
+                if (!selectedName || readOnly) return;
+                setCurrentSquare(index);
+                const state = getSquareState(index);
+                setBookTitle(state.book || '');
+                setBookAuthor(state.author || '');
+            };
+
+            const handleUpdateBook = async () => {
+                if (bookTitle.trim() && currentSquare !== null) {
+                    await updateSquare(currentSquare, 'in-progress', bookTitle, bookAuthor);
+                    setBookTitle('');
+                    setBookAuthor('');
+                    setCurrentSquare(null);
+                }
+            };
+
+            const handleMarkComplete = async () => {
+                if (currentSquare !== null) {
+                    const bookToSave = bookTitle.trim() || getSquareState(currentSquare).book;
+                    const authorToSave = bookAuthor.trim() || getSquareState(currentSquare).author;
+                    
+                    await updateSquare(currentSquare, 'complete', bookToSave, authorToSave);
+                    setBookTitle('');
+                    setBookAuthor('');
+                    setCurrentSquare(null);
+                }
+            };
+
+            const handleClear = async () => {
+                if (currentSquare !== null) {
+                    const docId = getDocId();
+                    const key = `${docId}-${currentSquare}`;
+                    
+                    await updateSquare(currentSquare, 'not-started', '', '');
+                    
+                    setFavorites(prev => {
+                        const newFavorites = { ...prev };
+                        delete newFavorites[key];
+                        return newFavorites;
+                    });
+
+                    try {
+                        await db.collection(cols.cards).doc(docId).update({
+                            [`favorite_${currentSquare}`]: firebase.firestore.FieldValue.delete()
+                        });
+                    } catch (error) {
+                        console.error('Error clearing favorite:', error);
+                    }
+
+                    setBookTitle('');
+                    setBookAuthor('');
+                    setCurrentSquare(null);
+                }
+            };
+
+            const getSquareColor = (status) => {
+                if (status === 'complete') return '#e8ffe9';
+                if (status === 'in-progress') return '#fdf4e9';
+                return THEME.squareBg;
+            };
+
+            const getBorderColor = (status) => {
+                if (status === 'complete') return '#c8e6c9';
+                if (status === 'in-progress') return '#f4e4c1';
+                return THEME.accent;
+            };
+
+            if (!isAuthenticated) {
+                return <LoginScreen onLogin={() => setIsAuthenticated(true)} />;
+            }
+
+            if (authUser === undefined || (authUser && profile === undefined)) {
+                return (
+                    <div style={{ minHeight: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', backgroundColor: THEME.bg, fontFamily: "'Crimson Text', serif", fontSize: '1.5rem', color: THEME.primary }}>
+                        Loading...
+                    </div>
+                );
+            }
+
+            if (!authUser) {
+                return <AuthScreen />;
+            }
+
+            if (!profile) {
+                return <ClaimNameScreen user={authUser} />;
+            }
+
+            const gridSize = getGridSize();
+            const categories = getCategories();
+            const isMobile = window.innerWidth < 768;
+
+            if (loading) {
+                return (
+                    <div style={{
+                        minHeight: '100vh',
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        backgroundColor: THEME.bg,
+                        fontFamily: "'Crimson Text', serif",
+                        fontSize: '1.5rem',
+                        color: THEME.primary
+                    }}>
+                        Loading...
+                    </div>
+                );
+            }
+
+            return (
+                <div style={{
+                    minHeight: '100vh',
+                    backgroundColor: THEME.bg,
+                    fontFamily: "'Crimson Text', serif",
+                    color: THEME.primary
+                }}>
+                    {TEST_MODE && (
+                        <div style={{ background: '#fff3cd', color: '#856404', textAlign: 'center', padding: '0.35rem', fontSize: '0.9rem', fontWeight: 600 }}>
+                            TEST PAGE · 2027 changes save to test data only · Past years are read-only here
+                        </div>
+                    )}
+                    <header style={{
+                        padding: '0.25rem 1rem',
+                        borderBottom: `2px solid ${THEME.primary}`,
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        position: 'sticky',
+                        top: 0,
+                        backgroundColor: THEME.bg,
+                        zIndex: 100
+                    }}>
+                        <button
+                            onClick={() => {
+                                setCurrentPage('home');
+                                setSelectedName(myName);
+                                if (selectedCategory === 'Bonus Challenge') setSelectedCategory('Casual');
+                                setMenuOpen(false);
+                            }}
+                            title="Go to my card"
+                            style={{
+                                position: 'absolute',
+                                left: '1rem',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.4rem',
+                                padding: '0.5rem 0.85rem',
+                                background: currentPage === 'home' && isMine ? THEME.menuActive : 'transparent',
+                                border: `2px solid ${THEME.primary}`,
+                                borderRadius: '999px',
+                                color: THEME.primary,
+                                cursor: 'pointer',
+                                fontFamily: "'Crimson Text', serif",
+                                fontWeight: 600,
+                                fontSize: '1rem'
+                            }}
+                        >
+                            <BookOpen />
+                            {!isMobile && 'My Card'}
+                        </button>
+                        <a 
+                            href="#"
+                            onClick={(e) => {
+                                e.preventDefault();
+                                setCurrentPage('home');
+                                setSelectedName(myName);
+                            }}
+                            style={{
+                                display: 'block',
+                                cursor: 'pointer',
+                                lineHeight: 0
+                            }}
+                        >
+                            <img 
+                                src="https://raw.githubusercontent.com/evansryan2498-oss/stayliterary/main/StayLitLogoV2.png"
+                                alt="Stay Literary"
+                                style={{
+                                    height: 'clamp(90px, 12vw, 140px)',
+                                    width: 'auto',
+                                    maxWidth: '95%',
+                                    display: 'block'
+                                }}
+                            />
+                        </a>
+                        <button
+                            onClick={() => setMenuOpen(!menuOpen)}
+                            style={{
+                                background: 'none',
+                                border: 'none',
+                                cursor: 'pointer',
+                                padding: '0.5rem',
+                                color: THEME.primary,
+                                display: 'flex',
+                                alignItems: 'center',
+                                position: 'absolute',
+                                right: '1rem'
+                            }}
+                        >
+                            {menuOpen ? <X /> : <Menu />}
+                        </button>
+                    </header>
+
+                    {menuOpen && (
+                        <>
+                            <div style={{
+                                position: 'fixed',
+                                top: 0,
+                                right: 0,
+                                width: '70%',
+                                maxWidth: '300px',
+                                height: '100vh',
+                                backgroundColor: THEME.bg,
+                                boxShadow: '-2px 0 10px rgba(0,0,0,0.1)',
+                                zIndex: 200,
+                                padding: '1rem',
+                                overflowY: 'auto'
+                            }}>
+                                <button
+                                    onClick={() => setMenuOpen(false)}
+                                    style={{
+                                        position: 'absolute',
+                                        top: '1rem',
+                                        right: '1rem',
+                                        background: 'none',
+                                        border: 'none',
+                                        cursor: 'pointer',
+                                        color: THEME.primary
+                                    }}
+                                >
+                                    <X />
+                                </button>
+                                <nav style={{ marginTop: '3rem' }}>
+                                    {[
+                                        { id: 'home', label: 'Home', icon: BookOpen },
+                                        { id: 'howto', label: 'How To', icon: HelpCircle },
+                                        { id: 'favorites', label: 'Favorites', icon: Heart },
+                                        { id: 'archive', label: 'Archive', icon: Clock },
+                                        { id: 'parameters', label: 'Parameters', icon: Info },
+                                        { id: 'points', label: 'Point System', icon: Award }
+                                    ].map(({ id, year, label, icon: Icon }) => (
+                                        <button
+                                            key={year ? `${id}-${year}` : id}
+                                            onClick={() => {
+                                                setCurrentPage(id);
+                                                if (year) {
+                                                    setArchiveYear(year);
+                                                    if (!YEARS[year].users.includes(selectedName)) setSelectedName('');
+                                                }
+                                                if (id === 'home') {
+                                                    setSelectedName(myName);
+                                                    if (selectedCategory === 'Bonus Challenge') setSelectedCategory('Casual');
+                                                }
+                                                setMenuOpen(false);
+                                            }}
+                                            style={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '1rem',
+                                                width: '100%',
+                                                padding: '1rem',
+                                                marginBottom: '0.5rem',
+                                                background: currentPage === id && (!year || year === archiveYear) ? THEME.menuActive : 'transparent',
+                                                border: 'none',
+                                                borderRadius: '8px',
+                                                cursor: 'pointer',
+                                                fontSize: '1.2rem',
+                                                color: THEME.primary,
+                                                textAlign: 'left',
+                                                fontFamily: "'Crimson Text', serif"
+                                            }}
+                                        >
+                                            <Icon />
+                                            {label}
+                                        </button>
+                                    ))}
+                                </nav>
+                                <div style={{ borderTop: '1px solid #e0e0e0', marginTop: '1rem', paddingTop: '1rem', fontSize: '1rem', opacity: 0.8 }}>
+                                    <div style={{ padding: '0 1rem 0.5rem 1rem' }}>Signed in as {withBolt(myName)}</div>
+                                    <button
+                                        onClick={() => { setMenuOpen(false); setSelectedName(''); auth.signOut(); }}
+                                        style={{ width: '100%', padding: '1rem', background: 'transparent', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '1.2rem', color: THEME.primary, textAlign: 'left', fontFamily: "'Crimson Text', serif" }}
+                                    >
+                                        Sign out
+                                    </button>
+                                </div>
+                            </div>
+                            <div
+                                onClick={() => setMenuOpen(false)}
+                                style={{
+                                    position: 'fixed',
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    backgroundColor: 'rgba(0,0,0,0.3)',
+                                    zIndex: 150
+                                }}
+                            />
+                        </>
+                    )}
+
+                    <main style={{ padding: '1.5rem', maxWidth: '1200px', margin: '0 auto' }}>
+                        {(currentPage === 'home' || currentPage === 'bonus' || isArchive) && (
+                            <>
+                                {isArchive && (
+                                    <h2 style={{ textAlign: 'center', fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', fontWeight: 600, margin: '0 0 1.5rem 0' }}>
+                                        Archive
+                                    </h2>
+                                )}
+                              <div style={{
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '1.5rem',
+    marginBottom: '2rem',
+    maxWidth: '500px',
+    margin: '0 auto 2rem auto'
+}}>
+    {isArchive && <div>
+        <label style={{
+            display: 'block',
+            marginBottom: '0.75rem',
+            fontSize: '1.2rem',
+            fontWeight: 600
+        }}>
+            Year
+        </label>
+        <SearchableDropdown
+            value={archiveYear}
+            onChange={(value) => {
+                setArchiveYear(value);
+                if (!YEARS[value].users.includes(selectedName)) setSelectedName('');
+            }}
+            options={PAST_YEARS}
+            placeholder="Choose year..."
+        />
+    </div>}
+    <div>
+        <label style={{
+            display: 'block',
+            marginBottom: '0.75rem',
+            fontSize: '1.2rem',
+            fontWeight: 600
+        }}>
+            {isArchive ? 'Name' : 'Viewing'}
+        </label>
+        <SearchableDropdown
+            value={selectedName}
+            onChange={setSelectedName}
+            options={users}
+            format={withBolt}
+            placeholder="Choose your name..."
+        />
+    </div>
+    <div>
+    <label style={{
+        display: 'block',
+        marginBottom: '0.75rem',
+        fontSize: '1.2rem',
+        fontWeight: 600
+    }}>
+        Card Tier
+    </label>
+    <SearchableDropdown
+        value={selectedCategory}
+        onChange={(value) => {
+            setSelectedCategory(value);
+            if (isArchive) return;
+            if (value === 'Bonus Challenge') {
+                setCurrentPage('bonus');
+            } else {
+                setCurrentPage('home');
+            }
+        }}
+        options={['Casual', 'Ambitious', 'Elite', 'Bonus Challenge']}
+        placeholder="Choose card tier..."
+    />
+</div>
+</div>
+                                {loadError && (
+                                    <div style={{ maxWidth: '500px', margin: '0 auto 1.5rem auto', padding: '0.75rem 1rem', textAlign: 'center', border: '2px solid #d32f2f', color: '#d32f2f', borderRadius: '10px' }}>
+                                        {loadError}
+                                    </div>
+                                )}
+                                {!isArchive && selectedName && !isMine && (
+                                    <div style={{
+                                        maxWidth: '500px',
+                                        margin: '0 auto 1.5rem auto',
+                                        padding: '0.75rem 1rem',
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        gap: '1rem',
+                                        border: `2px dashed ${THEME.primary}`,
+                                        borderRadius: '10px',
+                                        fontStyle: 'italic',
+                                        fontSize: '1.05rem'
+                                    }}>
+                                        <span>Viewing {withBolt(selectedName)}'s card · read only</span>
+                                        <button
+                                            onClick={() => setSelectedName(myName)}
+                                            style={{ background: THEME.primary, color: '#fff', border: 'none', borderRadius: '8px', padding: '0.5rem 0.9rem', cursor: 'pointer', fontFamily: "'Crimson Text', serif", fontWeight: 600, fontSize: '1rem', fontStyle: 'normal', whiteSpace: 'nowrap' }}
+                                        >
+                                            My Card
+                                        </button>
+                                    </div>
+                                )}
+                                {isArchive && (
+                                    <div style={{
+                                        maxWidth: '500px',
+                                        margin: '0 auto 1.5rem auto',
+                                        padding: '0.75rem 1rem',
+                                        textAlign: 'center',
+                                        border: `2px dashed ${THEME.primary}`,
+                                        borderRadius: '10px',
+                                        fontStyle: 'italic',
+                                        fontSize: '1.05rem'
+                                    }}>
+                                        📚 {selectedYear} Archive · {locked ? 'View only' : `Still editable until ${yearConfig.lockDate}`}
+                                    </div>
+                                )}
+                                {selectedName && (selectedCategory !== 'Bonus Challenge' || bonusIsCard) && (
+                                    <div style={{
+                                        display: 'grid',
+                                        gridTemplateColumns: 
+                                            isMobile 
+                                                ? 'repeat(2, 1fr)' 
+                                                : `repeat(${gridSize}, 1fr)`,
+                                        gap: 'clamp(0.75rem, 2vw, 1.25rem)',
+                                        marginBottom: '2rem'
+                                    }}>
+                                        {categories.map((category, index) => {
+                                            const state = getSquareState(index);
+                                            const favorited = isFavorited(index);
+                                            const docId = getDocId();
+                                            const commentDocId = `${docId}-square_${index}`;
+                                            const commentCount = commentCounts[commentDocId] || 0;
+                                            
+                                            return (
+                                                <div
+                                                    key={index}
+                                                    className="bingo-square"
+                                                    style={{
+                                                        backgroundColor: getSquareColor(state.status),
+                                                        border: `2px solid ${getBorderColor(state.status)}`,
+                                                        borderRadius: '12px',
+                                                        padding: 'clamp(0.75rem, 3vw, 1.25rem)',
+                                                        display: 'flex',
+                                                        flexDirection: 'column',
+                                                        justifyContent: 'center',
+                                                        alignItems: 'center',
+                                                        textAlign: 'center',
+                                                        minHeight: 'clamp(100px, 22vw, 140px)',
+                                                        transition: 'all 0.2s',
+                                                        position: 'relative'
+                                                    }}
+                                                >
+                                                    {!readOnly && <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleSquareClick(index);
+                                                        }}
+                                                        style={{
+                                                            position: 'absolute',
+                                                            top: '0.5rem',
+                                                            right: '0.5rem',
+                                                            background: 'rgba(255, 255, 255, 0.8)',
+                                                            border: 'none',
+                                                            borderRadius: '50%',
+                                                            width: '28px',
+                                                            height: '28px',
+                                                            cursor: 'pointer',
+                                                            padding: '0',
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'center',
+                                                            zIndex: 10,
+                                                            transition: 'background 0.2s'
+                                                        }}
+                                                    >
+                                                        <MoreVertical size={18} stroke={THEME.primary} />
+                                                    </button>}
+
+                                                    {state.book && (!readOnly || favorited) && (
+                                                        <button
+                                                            onClick={(e) => toggleFavorite(index, e)}
+                                                            style={{
+                                                                cursor: readOnly ? 'default' : 'pointer',
+                                                                position: 'absolute',
+                                                                top: '0.5rem',
+                                                                left: '0.5rem',
+                                                                background: 'none',
+                                                                border: 'none',
+                                                                
+                                                                padding: '0.25rem',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'center',
+                                                                zIndex: 10
+                                                            }}
+                                                        >
+                                                            <Star 
+                                                                size={20} 
+                                                                fill={favorited ? '#ffd700' : 'none'}
+                                                                stroke={favorited ? '#ffd700' : THEME.primary}
+                                                                strokeWidth={2}
+                                                            />
+                                                        </button>
+                                                    )}
+                                                    
+                                                    {state.status === 'complete' && (
+                                                        <div style={{
+                                                            position: 'absolute',
+                                                            bottom: '0.5rem',
+                                                            left: '0.5rem',
+                                                            fontSize: '1.5rem',
+                                                            color: '#4caf50'
+                                                        }}>
+                                                            ✓
+                                                        </div>
+                                                    )}
+                                                    
+                                                    {cols.comments && <button
+                                                        className="comment-bubble"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            setCommentModalOpen(index);
+                                                        }}
+                                                        style={{
+                                                            position: 'absolute',
+                                                            bottom: '0.5rem',
+                                                            right: '0.5rem',
+                                                            background: `rgba(${THEME.primaryRgb}, 0.15)`,
+                                                            border: `1px solid ${THEME.primary}`,
+                                                            borderRadius: '50%',
+                                                            width: '28px',
+                                                            height: '28px',
+                                                            cursor: 'pointer',
+                                                            padding: '0',
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'center',
+                                                            zIndex: 10,
+                                                            opacity: commentCount > 0 ? '1' : '0',
+                                                            transition: 'all 0.2s',
+                                                            color: THEME.primary
+                                                        }}
+                                                    >
+                                                        <MessageCircle size={14} />
+                                                        {commentCount > 0 && (
+                                                            <span style={{
+                                                                position: 'absolute',
+                                                                top: '-5px',
+                                                                right: '-5px',
+                                                                background: THEME.primary,
+                                                                color: '#fff',
+                                                                borderRadius: '50%',
+                                                                width: '16px',
+                                                                height: '16px',
+                                                                fontSize: '0.65rem',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'center',
+                                                                fontWeight: 'bold'
+                                                            }}>
+                                                                {commentCount}
+                                                            </span>
+                                                        )}
+                                                    </button>}
+                                                    
+                                                    <div style={{
+                                                        fontSize: 'clamp(0.95rem, 2.8vw, 1.15rem)',
+                                                        fontWeight: 600,
+                                                        marginBottom: state.book ? '0.5rem' : 0,
+                                                        lineHeight: 1.3
+                                                    }}>
+                                                        {category}
+                                                    </div>
+                                                    {state.book && (
+                                                        <>
+                                                            <div style={{
+                                                                fontSize: 'clamp(0.85rem, 2.3vw, 1rem)',
+                                                                fontStyle: 'italic',
+                                                                opacity: 0.85,
+                                                                lineHeight: 1.2,
+                                                                marginBottom: state.author ? '0.25rem' : 0
+                                                            }}>
+                                                                {state.book}
+                                                            </div>
+                                                            {state.author && (
+                                                                <div style={{
+                                                                    fontSize: 'clamp(0.75rem, 2vw, 0.9rem)',
+                                                                    opacity: 0.7,
+                                                                    lineHeight: 1.2
+                                                                }}>
+                                                                    by {state.author}
+                                                                </div>
+                                                            )}
+                                                        </>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+
+                                {selectedName && (selectedCategory !== 'Bonus Challenge' || bonusIsCard) && (
+                                    <div style={{
+                                        display: 'flex',
+                                        flexWrap: 'wrap',
+                                        gap: '1.25rem',
+                                        justifyContent: 'center',
+                                        padding: '1.25rem',
+                                        backgroundColor: '#f8f9fa',
+                                        borderRadius: '12px'
+                                    }}>
+                                        {[
+                                            { label: 'Not Started', color: THEME.squareBg, border: THEME.accent },
+                                            { label: 'In Progress', color: '#fdf4e9', border: '#f4e4c1' },
+                                            { label: 'Complete', color: '#e8ffe9', border: '#c8e6c9' }
+                                        ].map(({ label, color, border }) => (
+                                            <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                                                <div style={{
+                                                    width: '28px',
+                                                    height: '28px',
+                                                    backgroundColor: color,
+                                                    border: `2px solid ${border}`,
+                                                    borderRadius: '6px'
+                                                }} />
+                                                <span style={{ fontSize: 'clamp(1rem, 2.8vw, 1.15rem)' }}>{label}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </>
+                        )}
+
+                        {currentPage === 'favorites' && (
+                            <div style={{
+                                backgroundColor: '#fff',
+                                padding: 'clamp(1.5rem, 5vw, 2.5rem)',
+                                borderRadius: '12px',
+                                boxShadow: '0 2px 12px rgba(0,0,0,0.08)',
+                                overflowX: 'auto'
+                            }}>
+                                <h2 style={{ 
+                                    fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', 
+                                    marginBottom: '1.75rem',
+                                    fontWeight: 600
+                                }}>
+                                    Favorites
+                                </h2>
+                                {getAllFavorites().length === 0 ? (
+                                    <p style={{ 
+                                        fontSize: 'clamp(1.1rem, 3vw, 1.25rem)',
+                                        color: THEME.primary,
+                                        fontStyle: 'italic'
+                                    }}>
+                                        No favorites yet! Star some books to see them here.
+                                    </p>
+                                ) : (
+                                    <table style={{
+                                        width: '100%',
+                                        borderCollapse: 'collapse',
+                                        fontSize: 'clamp(1rem, 2.5vw, 1.15rem)'
+                                    }}>
+                                        <thead>
+                                            <tr style={{ 
+                                                backgroundColor: THEME.squareBg,
+                                                borderBottom: `2px solid ${THEME.primary}`
+                                            }}>
+                                                <th style={{ 
+                                                    padding: '1rem',
+                                                    textAlign: 'left',
+                                                    fontWeight: 600,
+                                                    color: THEME.primary
+                                                }}>Book</th>
+                                                <th style={{ 
+                                                    padding: '1rem',
+                                                    textAlign: 'left',
+                                                    fontWeight: 600,
+                                                    color: THEME.primary
+                                                }}>Author</th>
+                                                <th style={{ 
+                                                    padding: '1rem',
+                                                    textAlign: 'left',
+                                                    fontWeight: 600,
+                                                    color: THEME.primary
+                                                }}>Reader</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {getAllFavorites().map((fav, index) => (
+                                                <tr key={index} style={{
+                                                    borderBottom: '1px solid #e0e0e0'
+                                                }}>
+                                                    <td style={{ 
+                                                        padding: '1rem',
+                                                        color: THEME.primary
+                                                    }}>{fav.book}</td>
+                                                    <td style={{ 
+                                                        padding: '1rem',
+                                                        color: THEME.primary
+                                                    }}>{fav.author || '—'}</td>
+                                                    <td style={{ 
+                                                        padding: '1rem',
+                                                        color: THEME.primary
+                                                    }}>{withBolt(fav.reader)}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                )}
+                            </div>
+                        )}
+
+                        {currentPage === 'parameters' && (
+                            <div style={{
+                                backgroundColor: '#fff',
+                                padding: 'clamp(1.5rem, 5vw, 2.5rem)',
+                                borderRadius: '12px',
+                                boxShadow: '0 2px 12px rgba(0,0,0,0.08)'
+                            }}>
+                                <h2 style={{ 
+                                    fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', 
+                                    marginBottom: '1.75rem',
+                                    fontWeight: 600
+                                }}>
+                                    Parameters
+                                </h2>
+                                <div style={{ 
+                                    fontSize: 'clamp(1.1rem, 3vw, 1.25rem)', 
+                                    lineHeight: 1.9
+                                }}>
+                                    <div style={{ marginBottom: '1rem' }}>
+                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
+                                        Any format of reading counts - physical book, audiobook, or ebook.
+                                    </div>
+                                    <div style={{ marginBottom: '1rem' }}>
+                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
+                                        The goal is to get bingo, but to qualify for a prize you will need to 'blackout' a bingo card.
+                                    </div>
+                                    <div style={{ marginBottom: '1rem' }}>
+                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
+                                        You can use one book for multiple spots on different tiered bingo cards.
+                                    </div>
+                                    <div style={{ marginBottom: '1rem' }}>
+                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
+                                        You cannot use one book for multiple spots on the same bingo card.
+                                    </div>
+                                    <div style={{ marginBottom: '1rem' }}>
+                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
+                                        Kindly do not judge others for what they read, how they read, or how much they read.
+                                    </div>
+                                    <div style={{ marginBottom: '1rem' }}>
+                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
+                                        Inclusivity is paramount to 'staying lit(erary).'
+                                    </div>
+                                    <div style={{ marginBottom: '1rem' }}>
+                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
+                                        You cannot reuse a book from another grid for the Bonus Card. It is a standalone card and requires unique titles.
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {currentPage === 'points' && (
+                            <div style={{
+                                backgroundColor: '#fff',
+                                padding: 'clamp(1.5rem, 5vw, 2.5rem)',
+                                borderRadius: '12px',
+                                boxShadow: '0 2px 12px rgba(0,0,0,0.08)'
+                            }}>
+                                <h2 style={{ 
+                                    fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', 
+                                    marginBottom: '1.75rem',
+                                    fontWeight: 600
+                                }}>
+                                    Point System
+                                </h2>
+                                <p style={{ 
+                                    fontSize: 'clamp(1.1rem, 3vw, 1.25rem)', 
+                                    lineHeight: 1.9 
+                                }}>
+                                    Point system details coming soon!
+                                </p>
+                            </div>
+                        )}
+
+                        {currentPage === 'howto' && (
+                            <div style={{
+                                backgroundColor: '#fff',
+                                padding: 'clamp(1.5rem, 5vw, 2.5rem)',
+                                borderRadius: '12px',
+                                boxShadow: '0 2px 12px rgba(0,0,0,0.08)'
+                            }}>
+                                <h2 style={{ 
+                                    fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', 
+                                    marginBottom: '2rem',
+                                    fontWeight: 600,
+                                    color: THEME.primary
+                                }}>
+                                    Getting Started
+                                </h2>
+                                <ol style={{ 
+                                    fontSize: 'clamp(1.1rem, 3vw, 1.25rem)', 
+                                    lineHeight: 1.9,
+                                    paddingLeft: '1.5rem',
+                                    marginBottom: '2.5rem'
+                                }}>
+                                    <li style={{ marginBottom: '0.5rem' }}>Enter password</li>
+                                    <li style={{ marginBottom: '0.5rem' }}>Find your name using the top drop-down menu (type to search)</li>
+                                    <li style={{ marginBottom: '0.5rem' }}>Select the Card Tier</li>
+                                </ol>
+
+                                <h2 style={{ 
+                                    fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', 
+                                    marginBottom: '1.5rem',
+                                    marginTop: '2rem',
+                                    fontWeight: 600,
+                                    color: THEME.primary
+                                }}>
+                                    Adding Books
+                                </h2>
+                                <p style={{ 
+                                    fontSize: 'clamp(1.1rem, 3vw, 1.25rem)', 
+                                    lineHeight: 1.9,
+                                    marginBottom: '2.5rem'
+                                }}>
+                                    Click the three dots (...) on any category → "Update Book" → Enter title and author → "Save"
+                                </p>
+
+                                <h2 style={{ 
+                                    fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', 
+                                    marginBottom: '1.5rem',
+                                    fontWeight: 600,
+                                    color: THEME.primary
+                                }}>
+                                    Marking Complete
+                                </h2>
+                                <p style={{ 
+                                    fontSize: 'clamp(1.1rem, 3vw, 1.25rem)', 
+                                    lineHeight: 1.9,
+                                    marginBottom: '2.5rem'
+                                }}>
+                                    Click the three dots (...) → "Mark Complete" (saves your book info and marks it complete in one click)
+                                </p>
+
+                                <h2 style={{ 
+                                    fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', 
+                                    marginBottom: '1.5rem',
+                                    fontWeight: 600,
+                                    color: THEME.primary
+                                }}>
+                                    Favorites Star
+                                </h2>
+                                <ul style={{ 
+                                    fontSize: 'clamp(1.1rem, 3vw, 1.25rem)', 
+                                    lineHeight: 1.9,
+                                    paddingLeft: '1.5rem',
+                                    listStyleType: 'disc'
+                                }}>
+                                    <li style={{ marginBottom: '0.75rem' }}>
+                                        Select the star (⭐) at the top left of any category to save it to the universal Favorites List.
+                                    </li>
+                                    <li style={{ marginBottom: '0.75rem' }}>
+                                        Selecting this star will automatically add the book, author, reader to the Favorites List.
+                                    </li>
+                                    <li style={{ marginBottom: '0.75rem' }}>
+                                        The Favorites List is found in the drop down menu (top right).
+                                    </li>
+                                </ul>
+                                
+                                <h2 style={{ 
+                                    fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', 
+                                    marginBottom: '1.5rem',
+                                    marginTop: '2rem',
+                                    fontWeight: 600,
+                                    color: THEME.primary
+                                }}>
+                                    Commenting
+                                </h2>
+                                <p style={{ 
+                                    fontSize: 'clamp(1.1rem, 3vw, 1.25rem)', 
+                                    lineHeight: 1.9
+                                }}>
+                                    Click the message bubble in the bottom right of any category to leave a comment. Feel free to comment on the cards of other readers too!
+                                </p>
+                            </div>
+                        )}
+
+                        {(currentPage === 'bonus' || (isArchive && selectedCategory === 'Bonus Challenge')) && !bonusIsCard && selectedName && (
+                            <div style={{
+                                backgroundColor: '#fff',
+                                padding: 'clamp(1.5rem, 5vw, 2.5rem)',
+                                borderRadius: '12px',
+                                boxShadow: '0 2px 12px rgba(0,0,0,0.08)'
+                            }}>
+                                <h2 style={{ 
+                                    fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', 
+                                    marginBottom: '1.75rem',
+                                    fontWeight: 600,
+                                    color: THEME.primary
+                                }}>
+                                    {yearConfig.bonusTitle}
+                                </h2>
+
+                                {/* Input Form */}
+                                {!readOnly && <div style={{
+                                    backgroundColor: '#f8f9fa',
+                                    padding: '1.5rem',
+                                    borderRadius: '12px',
+                                    marginBottom: '2rem',
+                                    border: `2px solid ${THEME.accent}`
+                                }}>
+                                    <div style={{
+                                        display: 'grid',
+                                        gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
+                                        gap: '1rem',
+                                        marginBottom: '1rem'
+                                    }}>
+                                        <input
+                                            type="text"
+                                            placeholder="Poem Name *"
+                                            id="poem-name-input"
+                                            style={{
+                                                width: '100%',
+                                                padding: '0.75rem',
+                                                fontSize: '1rem',
+                                                border: `2px solid ${THEME.primary}`,
+                                                borderRadius: '8px',
+                                                backgroundColor: THEME.bg,
+                                                color: THEME.primary,
+                                                fontFamily: "'Crimson Text', serif",
+                                                outline: 'none',
+                                                boxSizing: 'border-box'
+                                            }}
+                                        />
+                                        <input
+                                            type="text"
+                                            placeholder="Author *"
+                                            id="poem-author-input"
+                                            style={{
+                                                width: '100%',
+                                                padding: '0.75rem',
+                                                fontSize: '1rem',
+                                                border: `2px solid ${THEME.primary}`,
+                                                borderRadius: '8px',
+                                                backgroundColor: THEME.bg,
+                                                color: THEME.primary,
+                                                fontFamily: "'Crimson Text', serif",
+                                                outline: 'none',
+                                                boxSizing: 'border-box'
+                                            }}
+                                        />
+                                    </div>
+                                    <div style={{ marginBottom: '1rem' }}>
+                                        <label style={{
+                                            display: 'block',
+                                            marginBottom: '0.5rem',
+                                            fontSize: '0.9rem',
+                                            color: THEME.primary,
+                                            opacity: 0.7,
+                                            fontStyle: 'italic'
+                                        }}>
+                                            Date Published (optional)
+                                        </label>
+                                        <input
+                                            type="date"
+                                            id="poem-published-input"
+                                            style={{
+                                                width: '100%',
+                                                padding: '0.75rem',
+                                                fontSize: '1rem',
+                                                border: `2px solid ${THEME.accent}`,
+                                                borderRadius: '8px',
+                                                backgroundColor: THEME.bg,
+                                                color: THEME.primary,
+                                                fontFamily: "'Crimson Text', serif",
+                                                outline: 'none',
+                                                boxSizing: 'border-box'
+                                            }}
+                                        />
+                                    </div>
+                                    <button
+                                        onClick={async () => {
+                                            const poemName = document.getElementById('poem-name-input').value.trim();
+                                            const poemAuthor = document.getElementById('poem-author-input').value.trim();
+                                            const datePublished = document.getElementById('poem-published-input').value;
+
+                                            if (!poemName || !poemAuthor) {
+                                                alert('Poem name and author are required!');
+                                                return;
+                                            }
+
+                                            const newPoem = {
+                                                id: Date.now(),
+                                                name: poemName,
+                                                author: poemAuthor,
+                                                datePublished: datePublished || '',
+                                                favorited: false
+                                            };
+
+                                            const poemDocId = `${selectedName}-poems`;
+                                            const updatedPoems = [...poemData, newPoem];
+
+                                            await db.collection(cols.poems).doc(poemDocId).set({
+                                                poems: updatedPoems,
+                                                ownerUid: authUser.uid
+                                            });
+
+                                            document.getElementById('poem-name-input').value = '';
+                                            document.getElementById('poem-author-input').value = '';
+                                            document.getElementById('poem-published-input').value = '';
+                                        }}
+                                        style={{
+                                            width: '100%',
+                                            padding: '0.75rem',
+                                            fontSize: '1.1rem',
+                                            backgroundColor: THEME.primary,
+                                            color: '#fff',
+                                            border: 'none',
+                                            borderRadius: '8px',
+                                            cursor: 'pointer',
+                                            fontWeight: 600,
+                                            fontFamily: "'Crimson Text', serif"
+                                        }}
+                                    >
+                                        Add Poem
+                                    </button>
+                                </div>}
+
+                                {/* Poems List */}
+                                {poemData.length === 0 ? (
+                                    <p style={{ 
+                                        fontSize: 'clamp(1.1rem, 3vw, 1.25rem)',
+                                        color: THEME.primary,
+                                        fontStyle: 'italic',
+                                        textAlign: 'center',
+                                        padding: '2rem'
+                                    }}>
+                                        No poems yet! Add your first poem above.
+                                    </p>
+                                ) : (
+                                    <div style={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        gap: '1rem'
+                                    }}>
+                                        {poemData.map((poem, index) => (
+                                            <div
+                                                key={poem.id}
+                                                style={{
+                                                    display: 'grid',
+                                                    gridTemplateColumns: isMobile ? '1fr' : 'auto 1fr auto',
+                                                    gap: '1rem',
+                                                    alignItems: 'center',
+                                                    padding: '1rem',
+                                                    backgroundColor: '#f8f9fa',
+                                                    borderRadius: '8px',
+                                                    border: '1px solid #e0e0e0'
+                                                }}
+                                            >
+                                                {/* Number */}
+                                                <div style={{
+                                                    fontSize: '1rem',
+                                                    color: THEME.primary,
+                                                    opacity: 0.5,
+                                                    fontWeight: 600,
+                                                    minWidth: '30px'
+                                                }}>
+                                                    {index + 1}
+                                                </div>
+
+                                                {/* Poem Info */}
+                                                <div>
+                                                    <div style={{
+                                                        fontSize: '1.1rem',
+                                                        fontWeight: 600,
+                                                        color: THEME.primary,
+                                                        marginBottom: '0.25rem'
+                                                    }}>
+                                                        {poem.name}
+                                                    </div>
+                                                    <div style={{
+                                                        fontSize: '0.95rem',
+                                                        color: THEME.primary,
+                                                        opacity: 0.8
+                                                    }}>
+                                                        by {poem.author}
+                                                    </div>
+                                                    {poem.datePublished && (
+                                                        <div style={{
+                                                            fontSize: '0.85rem',
+                                                            color: THEME.primary,
+                                                            opacity: 0.6,
+                                                            marginTop: '0.25rem'
+                                                        }}>
+                                                            Published: {poem.datePublished}
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {/* Actions */}
+                                                {readOnly ? (poem.favorited ? <Star size={20} fill="#ffd700" stroke="#ffd700" strokeWidth={2} /> : <div />) : <div style={{
+                                                    display: 'flex',
+                                                    gap: '0.5rem',
+                                                    alignItems: 'center'
+                                                }}>
+                                                    <button
+                                                        onClick={async () => {
+                                                            const poemDocId = `${selectedName}-poems`;
+                                                            const updatedPoems = poemData.map(p =>
+                                                                p.id === poem.id ? { ...p, favorited: !p.favorited } : p
+                                                            );
+                                                            await db.collection(cols.poems).doc(poemDocId).set({
+                                                                poems: updatedPoems,
+                                                                ownerUid: authUser.uid
+                                                            });
+                                                        }}
+                                                        style={{
+                                                            background: 'none',
+                                                            border: 'none',
+                                                            cursor: 'pointer',
+                                                            padding: '0.25rem',
+                                                            display: 'flex',
+                                                            alignItems: 'center'
+                                                        }}
+                                                    >
+                                                        <Star 
+                                                            size={20} 
+                                                            fill={poem.favorited ? '#ffd700' : 'none'}
+                                                            stroke={poem.favorited ? '#ffd700' : THEME.primary}
+                                                            strokeWidth={2}
+                                                        />
+                                                    </button>
+                                                    <button
+                                                        onClick={async () => {
+                                                            if (confirm('Delete this poem?')) {
+                                                                const poemDocId = `${selectedName}-poems`;
+                                                                const updatedPoems = poemData.filter(p => p.id !== poem.id);
+                                                                await db.collection(cols.poems).doc(poemDocId).set({
+                                                                    poems: updatedPoems,
+                                                                    ownerUid: authUser.uid
+                                                                });
+                                                            }
+                                                        }}
+                                                        style={{
+                                                            background: 'none',
+                                                            border: 'none',
+                                                            color: '#d32f2f',
+                                                            cursor: 'pointer',
+                                                            fontSize: '0.85rem',
+                                                            padding: '0.25rem'
+                                                        }}
+                                                    >
+                                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d32f2f" strokeWidth="2">
+                                                            <polyline points="3 6 5 6 21 6"></polyline>
+                                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                        </svg>
+                                                    </button>
+                                                </div>}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </main>
+
+                    {currentSquare !== null && (
+                        <>
+                            <div
+                                onClick={() => setCurrentSquare(null)}
+                                style={{
+                                    position: 'fixed',
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    backgroundColor: 'rgba(0,0,0,0.5)',
+                                    zIndex: 300
+                                }}
+                            />
+                            <div style={{
+                                position: 'fixed',
+                                top: '50%',
+                                left: '50%',
+                                transform: 'translate(-50%, -50%)',
+                                backgroundColor: '#fff',
+                                borderRadius: '16px',
+                                padding: 'clamp(1.75rem, 5vw, 2.5rem)',
+                                width: '90%',
+                                maxWidth: '450px',
+                                zIndex: 400,
+                                boxShadow: '0 8px 32px rgba(0,0,0,0.3)'
+                            }}>
+                                <h3 style={{
+                                    fontSize: 'clamp(1.4rem, 4vw, 1.75rem)',
+                                    marginBottom: '1.25rem',
+                                    color: THEME.primary,
+                                    fontWeight: 600
+                                }}>
+                                    Update Square
+                                </h3>
+                                <input
+                                    type="text"
+                                    value={bookTitle}
+                                    onChange={(e) => setBookTitle(e.target.value)}
+                                    placeholder="Enter book title..."
+                                    style={{
+                                        width: '100%',
+                                        padding: '1rem',
+                                        fontSize: '1.1rem',
+                                        border: `2px solid ${THEME.primary}`,
+                                        borderRadius: '10px',
+                                        marginBottom: '1rem',
+                                        fontFamily: "'Crimson Text', serif",
+                                        outline: 'none',
+                                        boxSizing: 'border-box'
+                                    }}
+                                />
+                                <input
+                                    type="text"
+                                    value={bookAuthor}
+                                    onChange={(e) => setBookAuthor(e.target.value)}
+                                    placeholder="Enter author (optional)..."
+                                    style={{
+                                        width: '100%',
+                                        padding: '1rem',
+                                        fontSize: '1.1rem',
+                                        border: `2px solid ${THEME.primary}`,
+                                        borderRadius: '10px',
+                                        marginBottom: '1.25rem',
+                                        fontFamily: "'Crimson Text', serif",
+                                        outline: 'none',
+                                        boxSizing: 'border-box'
+                                    }}
+                                />
+                                <div style={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '0.85rem'
+                                }}>
+                                    <button
+                                        onClick={handleUpdateBook}
+                                        disabled={!bookTitle.trim()}
+                                        style={{
+                                            width: '100%',
+                                            padding: '1rem',
+                                            fontSize: '1.1rem',
+                                            backgroundColor: bookTitle.trim() ? THEME.primary : '#ccc',
+                                            color: '#fff',
+                                            border: 'none',
+                                            borderRadius: '10px',
+                                            cursor: bookTitle.trim() ? 'pointer' : 'not-allowed',
+                                            fontWeight: 600,
+                                            fontFamily: "'Crimson Text', serif",
+                                            transition: 'all 0.2s'
+                                        }}
+                                    >
+                                        Save Book
+                                    </button>
+                                    <button
+                                        onClick={handleMarkComplete}
+                                        style={{
+                                            width: '100%',
+                                            padding: '1rem',
+                                            fontSize: '1.1rem',
+                                            backgroundColor: '#e8ffe9',
+                                            color: '#2e7d32',
+                                            border: '2px solid #c8e6c9',
+                                            borderRadius: '10px',
+                                            cursor: 'pointer',
+                                            fontWeight: 600,
+                                            fontFamily: "'Crimson Text', serif",
+                                            transition: 'all 0.2s'
+                                        }}
+                                    >
+                                        Mark Complete
+                                    </button>
+                                    <button
+                                        onClick={handleClear}
+                                        style={{
+                                            width: '100%',
+                                            padding: '1rem',
+                                            fontSize: '1.1rem',
+                                            backgroundColor: '#fff',
+                                            color: THEME.primary,
+                                            border: `2px solid ${THEME.primary}`,
+                                            borderRadius: '10px',
+                                            cursor: 'pointer',
+                                            fontWeight: 600,
+                                            fontFamily: "'Crimson Text', serif",
+                                            transition: 'all 0.2s'
+                                        }}
+                                    >
+                                        Clear
+                                    </button>
+                                    <button
+                                        onClick={() => setCurrentSquare(null)}
+                                        style={{
+                                            width: '100%',
+                                            padding: '1rem',
+                                            fontSize: '1.1rem',
+                                            backgroundColor: '#f8f9fa',
+                                            color: '#6c757d',
+                                            border: 'none',
+                                            borderRadius: '10px',
+                                            cursor: 'pointer',
+                                            fontFamily: "'Crimson Text', serif",
+                                            transition: 'all 0.2s'
+                                        }}
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        </>
+                    )}
+
+                    {commentModalOpen !== null && (
+                        <>
+                            <div
+                                onClick={() => setCommentModalOpen(null)}
+                                style={{
+                                    position: 'fixed',
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    backgroundColor: 'rgba(0,0,0,0.5)',
+                                    zIndex: 400
+                                }}
+                            />
+                            <CommentModal
+                                docId={getDocId()}
+                                squareIndex={commentModalOpen}
+                                onClose={() => setCommentModalOpen(null)}
+                                myName={myName}
+                                isAdmin={isAdmin}
+                                collection={cols.comments}
+                                locked={locked}
+                            />
+                        </>
+                    )}
+                    
+                    <style>
+                        {`
+                            .bingo-square .comment-bubble {
+                                opacity: 0 !important;
+                            }
+                            .bingo-square:hover .comment-bubble {
+                                opacity: 1 !important;
+                            }
+                            .comment-bubble:has(span) {
+                                opacity: 1 !important;
+                            }
+                            @media (max-width: 768px) {
+                                .bingo-square .comment-bubble {
+                                    opacity: 1 !important;
+                                }
+                            }
+                        `}
+                    </style>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<BookBingoApp />, document.getElementById('root'));
+    </script>
+</body>
+</html>
