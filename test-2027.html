@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stay Lit Book Bingo (2027 TEST)</title>
     <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/evansryan2498-oss/stayliterary/main/StayLitLogoV2.png">
+    <!-- Home-screen app (PWA). On launch, index.html uses manifest.webmanifest instead -->
+    <link rel="manifest" href="/manifest-test.webmanifest">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#fffefc">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Stay Lit">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&display=swap" rel="stylesheet">
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -55,13 +63,10 @@
                 primary: '#879fbf', primaryHover: '#6a8097', primaryRgb: '135, 159, 191',
                 accent: '#c7f2ed', bg: '#fffefc', squareBg: '#f0fffc', menuActive: '#ebfffe'
             },
-            // PLACEHOLDER 2027 palette: same family, roles swapped (teal leads, blue accents)
-            2027: {
-                primary: '#5e9c96', primaryHover: '#4a7f7a', primaryRgb: '94, 156, 150',
-                accent: '#c9d6ea', bg: '#fdfcf9', squareBg: '#f1f5fb', menuActive: '#e9eff8'
-            }
+            2027: null // same colors as 2026 (set below)
         };
         THEMES[2025] = THEMES[2026];
+        THEMES[2027] = THEMES[2026];
         let THEME = THEMES[2027];
 
         // ---------- PEOPLE ----------
@@ -1004,6 +1009,196 @@
             );
         };
 
+        // ---------- STATS ----------
+        const STAT_TIERS = ['Casual', 'Ambitious', 'Elite', 'Bonus Challenge'];
+        const normText = (s) => (s || '')
+            .toLowerCase()
+            .replace(/[“”"'’‘`]/g, '')
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim()
+            .replace(/^(the|a|an) /, '');
+
+        const StatsPage = ({ myName }) => {
+            const [rows, setRows] = useState(null);
+            const [yearFilter, setYearFilter] = useState('All years');
+            const [person, setPerson] = useState(myName);
+            const [showBooks, setShowBooks] = useState(false);
+
+            useEffect(() => {
+                (async () => {
+                    const out = [];
+                    for (const y of [CURRENT_YEAR, ...PAST_YEARS]) {
+                        const cfg = YEARS[y];
+                        let docs = {};
+                        try {
+                            if (cfg.staticCards) docs = cfg.staticCards;
+                            else {
+                                const snap = await db.collection(cfg.collections.cards).get();
+                                snap.forEach((d) => { docs[d.id] = d.data(); });
+                            }
+                        } catch (error) {
+                            console.error(`Stats: couldn't load ${y}`, error);
+                        }
+                        Object.entries(docs).forEach(([docId, data]) => {
+                            const tier = STAT_TIERS.find((t) => docId.endsWith(`-${t}`));
+                            if (!tier) return;
+                            const cats = tier === 'Bonus Challenge' ? cfg.bonusCard : cfg.categories[tier];
+                            if (!cats) return; // e.g. poem bonus (not a card)
+                            const name = docId.slice(0, -(tier.length + 1));
+                            cats.forEach((_, i) => {
+                                const sq = data[`square_${i}`];
+                                if (sq && sq.status === 'complete') {
+                                    out.push({ year: y, name, tier, size: cats.length, book: (sq.book || '').trim(), author: (sq.author || '').trim() });
+                                }
+                            });
+                        });
+                    }
+                    setRows(out);
+                })();
+            }, []);
+
+            if (rows === null) {
+                return <p style={{ textAlign: 'center', fontSize: '1.2rem' }}>Crunching the numbers...</p>;
+            }
+
+            const filtered = yearFilter === 'All years' ? rows : rows.filter((r) => r.year === yearFilter);
+            const tierLabel = (t) => (t === 'Bonus Challenge' ? 'Bonus Card' : t);
+
+            // cards completed: every square of that card complete
+            const cardCounts = {};
+            filtered.forEach((r) => {
+                const k = `${r.name}|${r.tier}|${r.year}`;
+                cardCounts[k] = cardCounts[k] || { ...r, count: 0 };
+                cardCounts[k].count += 1;
+            });
+            const completedCards = Object.values(cardCounts).filter((c) => c.count >= c.size);
+
+            // books: distinct by normalized title
+            const bookInfo = {}; // norm -> { titles: {orig: n}, authors: {orig: n}, readers: Set }
+            filtered.forEach((r) => {
+                const n = normText(r.book);
+                if (!n) return;
+                const b = bookInfo[n] = bookInfo[n] || { titles: {}, authors: {}, readers: new Set() };
+                b.titles[r.book] = (b.titles[r.book] || 0) + 1;
+                if (r.author) b.authors[r.author] = (b.authors[r.author] || 0) + 1;
+                b.readers.add(r.name);
+            });
+            const mostCommon = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+            const topBooks = Object.values(bookInfo)
+                .map((b) => ({ title: mostCommon(b.titles), author: mostCommon(b.authors), readers: b.readers.size }))
+                .sort((a, b) => b.readers - a.readers || a.title.localeCompare(b.title))
+                .slice(0, 10);
+
+            // authors: distinct (reader, book) per author
+            const authorInfo = {};
+            const seenPairs = new Set();
+            filtered.forEach((r) => {
+                const a = normText(r.author);
+                const bk = normText(r.book);
+                if (!a || !bk) return;
+                const pair = `${r.name}|${bk}`;
+                if (seenPairs.has(pair)) return;
+                seenPairs.add(pair);
+                const info = authorInfo[a] = authorInfo[a] || { names: {}, reads: 0 };
+                info.names[r.author] = (info.names[r.author] || 0) + 1;
+                info.reads += 1;
+            });
+            const topAuthors = Object.values(authorInfo)
+                .map((a) => ({ author: mostCommon(a.names), reads: a.reads }))
+                .sort((a, b) => b.reads - a.reads || a.author.localeCompare(b.author))
+                .slice(0, 10);
+
+            const readers = [...new Set(rows.map((r) => r.name))].sort();
+            const mine = filtered.filter((r) => r.name === person);
+            const myBooks = {};
+            mine.forEach((r) => { const n = normText(r.book); if (n && !myBooks[n]) myBooks[n] = r; });
+            const myCards = completedCards
+                .filter((c) => c.name === person)
+                .sort((a, b) => b.year.localeCompare(a.year) || STAT_TIERS.indexOf(a.tier) - STAT_TIERS.indexOf(b.tier));
+
+            const card = { backgroundColor: '#fff', padding: 'clamp(1.25rem, 4vw, 2rem)', borderRadius: '12px', boxShadow: '0 2px 12px rgba(0,0,0,0.08)', marginBottom: '1.5rem' };
+            const tile = { flex: '1 1 140px', textAlign: 'center', padding: '1rem', borderRadius: '10px', background: THEME.squareBg, border: `2px solid ${THEME.accent}` };
+            const big = { fontSize: 'clamp(1.75rem, 6vw, 2.5rem)', fontWeight: 600, lineHeight: 1.1 };
+            const h3 = { fontSize: 'clamp(1.3rem, 4vw, 1.6rem)', fontWeight: 600, margin: '0 0 1rem 0' };
+            const Tile = ({ n, label }) => (<div style={tile}><div style={big}>{n}</div><div>{label}</div></div>);
+
+            return (
+                <div>
+                    <h2 style={{ textAlign: 'center', fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', fontWeight: 600, margin: '0 0 1.5rem 0' }}>Stats</h2>
+                    <div style={{ maxWidth: '500px', margin: '0 auto 2rem auto' }}>
+                        <label style={{ display: 'block', marginBottom: '0.75rem', fontSize: '1.2rem', fontWeight: 600 }}>Year</label>
+                        <SearchableDropdown value={yearFilter} onChange={setYearFilter} options={['All years', CURRENT_YEAR, ...PAST_YEARS]} placeholder="Choose year..." />
+                    </div>
+
+                    <div style={card}>
+                        <h3 style={h3}>Reader Stats</h3>
+                        <div style={{ maxWidth: '500px', marginBottom: '1.25rem' }}>
+                            <SearchableDropdown value={person} onChange={(v) => { setPerson(v); setShowBooks(false); }} options={readers.includes(myName) ? readers : [myName, ...readers]} placeholder="Choose a reader..." format={withBolt} />
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
+                            <Tile n={mine.length} label="Squares completed" />
+                            <Tile n={myCards.length} label="Cards completed" />
+                            <Tile n={Object.keys(myBooks).length} label="Unique books" />
+                        </div>
+                        {myCards.length > 0 && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
+                                {myCards.map((c) => (
+                                    <span key={`${c.tier}${c.year}`} style={{ padding: '0.35rem 0.8rem', borderRadius: '999px', background: '#e8ffe9', border: '2px solid #c8e6c9', fontSize: '1rem' }}>
+                                        ✓ {tierLabel(c.tier)} {c.year}
+                                    </span>
+                                ))}
+                            </div>
+                        )}
+                        {Object.keys(myBooks).length > 0 && (
+                            <>
+                                <a href="#" onClick={(e) => { e.preventDefault(); setShowBooks(!showBooks); }} style={{ color: THEME.primary }}>
+                                    {showBooks ? 'Hide books' : 'Show books'}
+                                </a>
+                                {showBooks && (
+                                    <ul style={{ marginTop: '0.75rem', lineHeight: 1.7, paddingLeft: '1.25rem' }}>
+                                        {Object.values(myBooks).sort((a, b) => a.book.localeCompare(b.book)).map((r) => (
+                                            <li key={normText(r.book)}><i>{r.book}</i>{r.author ? ` by ${r.author}` : ''} <span style={{ opacity: 0.6 }}>({r.year})</span></li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </>
+                        )}
+                    </div>
+
+                    <div style={card}>
+                        <h3 style={h3}>Group Stats</h3>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
+                            <Tile n={filtered.length} label="Squares completed" />
+                            <Tile n={Object.keys(bookInfo).length} label="Unique books" />
+                            <Tile n={completedCards.length} label="Cards completed" />
+                            <Tile n={new Set(filtered.map((r) => r.name)).size} label="Readers" />
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.5rem' }}>
+                            <div>
+                                <h4 style={{ fontSize: '1.25rem', fontWeight: 600, margin: '0 0 0.5rem 0' }}>Most Popular Books</h4>
+                                <ol style={{ lineHeight: 1.7, paddingLeft: '1.5rem', margin: 0 }}>
+                                    {topBooks.map((b) => (
+                                        <li key={b.title}><i>{b.title}</i>{b.author ? ` by ${b.author}` : ''} <span style={{ opacity: 0.6 }}>· {b.readers} {b.readers === 1 ? 'reader' : 'readers'}</span></li>
+                                    ))}
+                                </ol>
+                            </div>
+                            <div>
+                                <h4 style={{ fontSize: '1.25rem', fontWeight: 600, margin: '0 0 0.5rem 0' }}>Most Popular Authors</h4>
+                                <ol style={{ lineHeight: 1.7, paddingLeft: '1.5rem', margin: 0 }}>
+                                    {topAuthors.map((a) => (
+                                        <li key={a.author}>{a.author} <span style={{ opacity: 0.6 }}>· {a.reads} {a.reads === 1 ? 'read' : 'reads'}</span></li>
+                                    ))}
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                    <p style={{ textAlign: 'center', fontSize: '0.9rem', fontStyle: 'italic', opacity: 0.6 }}>
+                        Only completed squares count. Books are matched by title, ignoring capitals and punctuation.
+                    </p>
+                </div>
+            );
+        };
+
         const BookBingoApp = () => {
             const [isAuthenticated, setIsAuthenticated] = useState(!TEST_MODE); // test-page password gate only
             const [authUser, setAuthUser] = useState(undefined); // undefined = checking
@@ -1543,9 +1738,10 @@
                                         { id: 'home', label: 'Home', icon: BookOpen },
                                         { id: 'howto', label: 'How To', icon: HelpCircle },
                                         { id: 'favorites', label: 'Favorites', icon: Heart },
+                                        { id: 'stats', label: 'Stats', icon: Award },
                                         { id: 'archive', label: 'Archive', icon: Clock },
                                         { id: 'parameters', label: 'Parameters', icon: Info },
-                                        { id: 'points', label: 'Point System', icon: Award }
+
                                     ].map(({ id, year, label, icon: Icon }) => (
                                         <button
                                             key={year ? `${id}-${year}` : id}
@@ -1943,6 +2139,8 @@
                             </>
                         )}
 
+                        {currentPage === 'stats' && <StatsPage myName={myName} />}
+
                         {currentPage === 'favorites' && (
                             <div style={{
                                 backgroundColor: '#fff',
@@ -2072,28 +2270,6 @@
                             </div>
                         )}
 
-                        {currentPage === 'points' && (
-                            <div style={{
-                                backgroundColor: '#fff',
-                                padding: 'clamp(1.5rem, 5vw, 2.5rem)',
-                                borderRadius: '12px',
-                                boxShadow: '0 2px 12px rgba(0,0,0,0.08)'
-                            }}>
-                                <h2 style={{ 
-                                    fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', 
-                                    marginBottom: '1.75rem',
-                                    fontWeight: 600
-                                }}>
-                                    Point System
-                                </h2>
-                                <p style={{ 
-                                    fontSize: 'clamp(1.1rem, 3vw, 1.25rem)', 
-                                    lineHeight: 1.9 
-                                }}>
-                                    Point system details coming soon!
-                                </p>
-                            </div>
-                        )}
 
                         {currentPage === 'howto' && (
                             <div style={{
