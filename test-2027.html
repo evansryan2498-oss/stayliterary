@@ -13,7 +13,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Stay Lit">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Marcellus&display=swap" rel="stylesheet">
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone@7.23.6/babel.min.js"></script>
@@ -22,6 +22,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <style>body, button, input, textarea, select { font-family: 'Marcellus', serif; }</style>
 </head>
 <body>
     <div id="root"></div>
@@ -138,9 +139,9 @@
         // PLACEHOLDER 2027 categories. Replace with the real lists before launch.
         // Must have exactly 25 / 16 / 9 items.
         const CATEGORIES_2027 = {
-            Casual: Array.from({ length: 25 }, (_, i) => `Casual Category ${i + 1}`),
-            Ambitious: Array.from({ length: 16 }, (_, i) => `Ambitious Category ${i + 1}`),
-            Elite: Array.from({ length: 9 }, (_, i) => `Elite Category ${i + 1}`)
+            Casual: Array(25).fill('Something super casual'),
+            Ambitious: Array(16).fill('Something super ambitious'),
+            Elite: Array(9).fill('Something super elite')
         };
 
         // ---------- 2025 ARCHIVE (imported from the 2025 Google Sheet; read-only, lives in this file) ----------
@@ -214,7 +215,7 @@
                             <span style={{
                                 position: 'absolute', bottom: '130%', left: '50%', transform: 'translateX(-50%)',
                                 background: '#fdf4e9', color: THEME.primary, border: '1px solid #f4e4c1',
-                                boxShadow: '0 2px 8px rgba(0,0,0,0.08)', fontFamily: "'Crimson Text', serif",
+                                boxShadow: '0 2px 8px rgba(0,0,0,0.08)', fontFamily: "'Marcellus', serif",
                                 fontSize: '0.9rem', fontStyle: 'normal', fontWeight: 600,
                                 padding: '0.35rem 0.7rem', borderRadius: '8px', whiteSpace: 'nowrap', zIndex: 2000
                             }}>
@@ -364,7 +365,7 @@
                             borderRadius: '10px',
                             backgroundColor: THEME.bg,
                             color: THEME.primary,
-                            fontFamily: "'Crimson Text', serif",
+                            fontFamily: "'Marcellus', serif",
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
@@ -411,7 +412,7 @@
                                         border: `1px solid ${THEME.accent}`,
                                         borderRadius: '6px',
                                         outline: 'none',
-                                        fontFamily: "'Crimson Text', serif",
+                                        fontFamily: "'Marcellus', serif",
                                         color: THEME.primary
                                     }}
                                     onClick={(e) => e.stopPropagation()}
@@ -481,7 +482,7 @@
                     justifyContent: 'center',
                     alignItems: 'center',
                     backgroundColor: THEME.bg,
-                    fontFamily: "'Crimson Text', serif",
+                    fontFamily: "'Marcellus', serif",
                     padding: '2rem'
                 }}>
                     <img 
@@ -526,7 +527,7 @@
                                     borderRadius: '10px',
                                     backgroundColor: '#fff',
                                     color: THEME.primary,
-                                    fontFamily: "'Crimson Text', serif",
+                                    fontFamily: "'Marcellus', serif",
                                     outline: 'none',
                                     textAlign: 'center',
                                     transition: 'border-color 0.2s',
@@ -567,7 +568,7 @@
                                 borderRadius: '10px',
                                 cursor: 'pointer',
                                 fontWeight: 600,
-                                fontFamily: "'Crimson Text', serif",
+                                fontFamily: "'Marcellus', serif",
                                 transition: 'background-color 0.2s',
                                 boxSizing: 'border-box'
                             }}
@@ -759,7 +760,7 @@
                                 borderRadius: '8px',
                                 backgroundColor: THEME.bg,
                                 color: THEME.primary,
-                                fontFamily: "'Crimson Text', serif",
+                                fontFamily: "'Marcellus', serif",
                                 resize: 'vertical',
                                 minHeight: '60px',
                                 marginBottom: '0.5rem',
@@ -787,7 +788,7 @@
                                 borderRadius: '8px',
                                 cursor: (newComment.trim() && commenterName.trim()) ? 'pointer' : 'not-allowed',
                                 fontWeight: 600,
-                                fontFamily: "'Crimson Text', serif"
+                                fontFamily: "'Marcellus', serif"
                             }}
                         >
                             Post Comment
@@ -806,7 +807,7 @@
             borderRadius: '10px',
             backgroundColor: '#fff',
             color: THEME.primary,
-            fontFamily: "'Crimson Text', serif",
+            fontFamily: "'Marcellus', serif",
             outline: 'none',
             boxSizing: 'border-box'
         });
@@ -821,7 +822,7 @@
             borderRadius: '10px',
             cursor: 'pointer',
             fontWeight: 600,
-            fontFamily: "'Crimson Text', serif",
+            fontFamily: "'Marcellus', serif",
             boxSizing: 'border-box'
         });
 
@@ -885,7 +886,7 @@
                     justifyContent: 'center',
                     alignItems: 'center',
                     backgroundColor: THEME.bg,
-                    fontFamily: "'Crimson Text', serif",
+                    fontFamily: "'Marcellus', serif",
                     color: THEME.primary,
                     padding: '2rem',
                     boxSizing: 'border-box'
@@ -987,7 +988,7 @@
                     justifyContent: 'center',
                     alignItems: 'center',
                     backgroundColor: THEME.bg,
-                    fontFamily: "'Crimson Text', serif",
+                    fontFamily: "'Marcellus', serif",
                     color: THEME.primary,
                     padding: '2rem',
                     boxSizing: 'border-box',
@@ -1586,7 +1587,7 @@
 
             if (authUser === undefined || (authUser && profile === undefined)) {
                 return (
-                    <div style={{ minHeight: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', backgroundColor: THEME.bg, fontFamily: "'Crimson Text', serif", fontSize: '1.5rem', color: THEME.primary }}>
+                    <div style={{ minHeight: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', backgroundColor: THEME.bg, fontFamily: "'Marcellus', serif", fontSize: '1.5rem', color: THEME.primary }}>
                         Loading...
                     </div>
                 );
@@ -1612,7 +1613,7 @@
                         justifyContent: 'center',
                         alignItems: 'center',
                         backgroundColor: THEME.bg,
-                        fontFamily: "'Crimson Text', serif",
+                        fontFamily: "'Marcellus', serif",
                         fontSize: '1.5rem',
                         color: THEME.primary
                     }}>
@@ -1625,7 +1626,7 @@
                 <div style={{
                     minHeight: '100vh',
                     backgroundColor: THEME.bg,
-                    fontFamily: "'Crimson Text', serif",
+                    fontFamily: "'Marcellus', serif",
                     color: THEME.primary
                 }}>
                     {TEST_MODE && (
@@ -1664,7 +1665,7 @@
                                 borderRadius: '999px',
                                 color: THEME.primary,
                                 cursor: 'pointer',
-                                fontFamily: "'Crimson Text', serif",
+                                fontFamily: "'Marcellus', serif",
                                 fontWeight: 600,
                                 fontSize: '1rem'
                             }}
@@ -1750,7 +1751,6 @@
                                         { id: 'favorites', label: 'Favorites', icon: Heart },
                                         { id: 'stats', label: 'Stats', icon: Award },
                                         { id: 'archive', label: 'Archive', icon: Clock },
-                                        { id: 'parameters', label: 'Parameters', icon: Info },
 
                                     ].map(({ id, year, label, icon: Icon }) => (
                                         <button
@@ -1781,7 +1781,7 @@
                                                 fontSize: '1.2rem',
                                                 color: THEME.primary,
                                                 textAlign: 'left',
-                                                fontFamily: "'Crimson Text', serif"
+                                                fontFamily: "'Marcellus', serif"
                                             }}
                                         >
                                             <Icon />
@@ -1793,7 +1793,7 @@
                                     <div style={{ padding: '0 1rem 0.5rem 1rem' }}>Signed in as {withBolt(myName)}</div>
                                     <button
                                         onClick={() => { setMenuOpen(false); setSelectedName(''); auth.signOut(); }}
-                                        style={{ width: '100%', padding: '1rem', background: 'transparent', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '1.2rem', color: THEME.primary, textAlign: 'left', fontFamily: "'Crimson Text', serif" }}
+                                        style={{ width: '100%', padding: '1rem', background: 'transparent', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '1.2rem', color: THEME.primary, textAlign: 'left', fontFamily: "'Marcellus', serif" }}
                                     >
                                         Sign out
                                     </button>
@@ -1913,7 +1913,7 @@
                                         <span>Viewing {withBolt(selectedName)}'s card · read only</span>
                                         <button
                                             onClick={() => setSelectedName(myName)}
-                                            style={{ background: THEME.primary, color: '#fff', border: 'none', borderRadius: '8px', padding: '0.5rem 0.9rem', cursor: 'pointer', fontFamily: "'Crimson Text', serif", fontWeight: 600, fontSize: '1rem', fontStyle: 'normal', whiteSpace: 'nowrap' }}
+                                            style={{ background: THEME.primary, color: '#fff', border: 'none', borderRadius: '8px', padding: '0.5rem 0.9rem', cursor: 'pointer', fontFamily: "'Marcellus', serif", fontWeight: 600, fontSize: '1rem', fontStyle: 'normal', whiteSpace: 'nowrap' }}
                                         >
                                             My Card
                                         </button>
@@ -2230,57 +2230,6 @@
                             </div>
                         )}
 
-                        {currentPage === 'parameters' && (
-                            <div style={{
-                                backgroundColor: '#fff',
-                                padding: 'clamp(1.5rem, 5vw, 2.5rem)',
-                                borderRadius: '12px',
-                                boxShadow: '0 2px 12px rgba(0,0,0,0.08)'
-                            }}>
-                                <h2 style={{ 
-                                    fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', 
-                                    marginBottom: '1.75rem',
-                                    fontWeight: 600
-                                }}>
-                                    Parameters
-                                </h2>
-                                <div style={{ 
-                                    fontSize: 'clamp(1.1rem, 3vw, 1.25rem)', 
-                                    lineHeight: 1.9
-                                }}>
-                                    <div style={{ marginBottom: '1rem' }}>
-                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
-                                        Any format of reading counts - physical book, audiobook, or ebook.
-                                    </div>
-                                    <div style={{ marginBottom: '1rem' }}>
-                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
-                                        The goal is to get bingo, but to qualify for a prize you will need to 'blackout' a bingo card.
-                                    </div>
-                                    <div style={{ marginBottom: '1rem' }}>
-                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
-                                        You can use one book for multiple spots on different tiered bingo cards.
-                                    </div>
-                                    <div style={{ marginBottom: '1rem' }}>
-                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
-                                        You cannot use one book for multiple spots on the same bingo card.
-                                    </div>
-                                    <div style={{ marginBottom: '1rem' }}>
-                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
-                                        Kindly do not judge others for what they read, how they read, or how much they read.
-                                    </div>
-                                    <div style={{ marginBottom: '1rem' }}>
-                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
-                                        Inclusivity is paramount to 'staying lit(erary).'
-                                    </div>
-                                    <div style={{ marginBottom: '1rem' }}>
-                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
-                                        You cannot reuse a book from another grid for the Bonus Card. It is a standalone card and requires unique titles.
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-
                         {currentPage === 'howto' && (
                             <div style={{
                                 backgroundColor: '#fff',
@@ -2302,9 +2251,9 @@
                                     paddingLeft: '1.5rem',
                                     marginBottom: '2.5rem'
                                 }}>
-                                    <li style={{ marginBottom: '0.5rem' }}>Enter password</li>
-                                    <li style={{ marginBottom: '0.5rem' }}>Find your name using the top drop-down menu (type to search)</li>
-                                    <li style={{ marginBottom: '0.5rem' }}>Select the Card Tier</li>
+                                    <li style={{ marginBottom: '0.5rem' }}>Choose your Card Tier: Casual, Ambitious, or Elite</li>
+                                    <li style={{ marginBottom: '0.5rem' }}>Update your squares as you read (see below)</li>
+                                    <li style={{ marginBottom: '0.5rem' }}>Curious what others are reading? Use the "Viewing" drop-down to pick anyone's name. Their cards are view-only. Tap "My Card" (top left) to get back to yours.</li>
                                 </ol>
 
                                 <h2 style={{ 
@@ -2380,6 +2329,48 @@
                                 }}>
                                     Click the message bubble in the bottom right of any category to leave a comment. Feel free to comment on the cards of other readers too!
                                 </p>
+                                <h2 style={{ 
+                                    fontSize: 'clamp(1.75rem, 5vw, 2.25rem)', 
+                                    marginBottom: '1.5rem',
+                                    marginTop: '2.5rem',
+                                    fontWeight: 600,
+                                    color: THEME.primary
+                                }}>
+                                    Parameters
+                                </h2>
+                                <div style={{ 
+                                    fontSize: 'clamp(1.1rem, 3vw, 1.25rem)', 
+                                    lineHeight: 1.9
+                                }}>
+                                    <div style={{ marginBottom: '1rem' }}>
+                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
+                                        Any format of reading counts - physical book, audiobook, or ebook.
+                                    </div>
+                                    <div style={{ marginBottom: '1rem' }}>
+                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
+                                        The goal is to get bingo, or go for a 'blackout' and complete the whole card.
+                                    </div>
+                                    <div style={{ marginBottom: '1rem' }}>
+                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
+                                        You can use one book for multiple spots on different tiered bingo cards.
+                                    </div>
+                                    <div style={{ marginBottom: '1rem' }}>
+                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
+                                        You cannot use one book for multiple spots on the same bingo card.
+                                    </div>
+                                    <div style={{ marginBottom: '1rem' }}>
+                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
+                                        For the ultimate challenge, try reading unique books for each square across all cards.
+                                    </div>
+                                    <div style={{ marginBottom: '1rem' }}>
+                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
+                                        Kindly do not judge others for what they read, how they read, or how much they read.
+                                    </div>
+                                    <div style={{ marginBottom: '1rem' }}>
+                                        <span style={{ color: THEME.primary, marginRight: '0.75rem' }}>—</span>
+                                        Inclusivity is paramount to 'staying lit(erary).'
+                                    </div>
+                                </div>
                             </div>
                         )}
 
@@ -2425,7 +2416,7 @@
                                                 borderRadius: '8px',
                                                 backgroundColor: THEME.bg,
                                                 color: THEME.primary,
-                                                fontFamily: "'Crimson Text', serif",
+                                                fontFamily: "'Marcellus', serif",
                                                 outline: 'none',
                                                 boxSizing: 'border-box'
                                             }}
@@ -2442,7 +2433,7 @@
                                                 borderRadius: '8px',
                                                 backgroundColor: THEME.bg,
                                                 color: THEME.primary,
-                                                fontFamily: "'Crimson Text', serif",
+                                                fontFamily: "'Marcellus', serif",
                                                 outline: 'none',
                                                 boxSizing: 'border-box'
                                             }}
@@ -2470,7 +2461,7 @@
                                                 borderRadius: '8px',
                                                 backgroundColor: THEME.bg,
                                                 color: THEME.primary,
-                                                fontFamily: "'Crimson Text', serif",
+                                                fontFamily: "'Marcellus', serif",
                                                 outline: 'none',
                                                 boxSizing: 'border-box'
                                             }}
@@ -2517,7 +2508,7 @@
                                             borderRadius: '8px',
                                             cursor: 'pointer',
                                             fontWeight: 600,
-                                            fontFamily: "'Crimson Text', serif"
+                                            fontFamily: "'Marcellus', serif"
                                         }}
                                     >
                                         Add Poem
@@ -2709,7 +2700,7 @@
                                         border: `2px solid ${THEME.primary}`,
                                         borderRadius: '10px',
                                         marginBottom: '1rem',
-                                        fontFamily: "'Crimson Text', serif",
+                                        fontFamily: "'Marcellus', serif",
                                         outline: 'none',
                                         boxSizing: 'border-box'
                                     }}
@@ -2726,7 +2717,7 @@
                                         border: `2px solid ${THEME.primary}`,
                                         borderRadius: '10px',
                                         marginBottom: '1.25rem',
-                                        fontFamily: "'Crimson Text', serif",
+                                        fontFamily: "'Marcellus', serif",
                                         outline: 'none',
                                         boxSizing: 'border-box'
                                     }}
@@ -2749,7 +2740,7 @@
                                             borderRadius: '10px',
                                             cursor: bookTitle.trim() ? 'pointer' : 'not-allowed',
                                             fontWeight: 600,
-                                            fontFamily: "'Crimson Text', serif",
+                                            fontFamily: "'Marcellus', serif",
                                             transition: 'all 0.2s'
                                         }}
                                     >
@@ -2767,7 +2758,7 @@
                                             borderRadius: '10px',
                                             cursor: 'pointer',
                                             fontWeight: 600,
-                                            fontFamily: "'Crimson Text', serif",
+                                            fontFamily: "'Marcellus', serif",
                                             transition: 'all 0.2s'
                                         }}
                                     >
@@ -2785,7 +2776,7 @@
                                             borderRadius: '10px',
                                             cursor: 'pointer',
                                             fontWeight: 600,
-                                            fontFamily: "'Crimson Text', serif",
+                                            fontFamily: "'Marcellus', serif",
                                             transition: 'all 0.2s'
                                         }}
                                     >
@@ -2802,7 +2793,7 @@
                                             border: 'none',
                                             borderRadius: '10px',
                                             cursor: 'pointer',
-                                            fontFamily: "'Crimson Text', serif",
+                                            fontFamily: "'Marcellus', serif",
                                             transition: 'all 0.2s'
                                         }}
                                     >
