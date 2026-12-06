@@ -13,7 +13,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Stay Lit">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <link href="https://fonts.googleapis.com/css2?family=Marcellus&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&display=swap" rel="stylesheet">
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone@7.23.6/babel.min.js"></script>
@@ -22,7 +22,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-    <style>body, button, input, textarea, select { font-family: 'Marcellus', serif; }</style>
+    <style>body, button, input, textarea, select { font-family: 'Crimson Text', serif; }</style>
 </head>
 <body>
     <div id="root"></div>
@@ -215,7 +215,7 @@
                             <span style={{
                                 position: 'absolute', bottom: '130%', left: '50%', transform: 'translateX(-50%)',
                                 background: '#fdf4e9', color: THEME.primary, border: '1px solid #f4e4c1',
-                                boxShadow: '0 2px 8px rgba(0,0,0,0.08)', fontFamily: "'Marcellus', serif",
+                                boxShadow: '0 2px 8px rgba(0,0,0,0.08)', fontFamily: "'Crimson Text', serif",
                                 fontSize: '0.9rem', fontStyle: 'normal', fontWeight: 600,
                                 padding: '0.35rem 0.7rem', borderRadius: '8px', whiteSpace: 'nowrap', zIndex: 2000
                             }}>
@@ -365,7 +365,7 @@
                             borderRadius: '10px',
                             backgroundColor: THEME.bg,
                             color: THEME.primary,
-                            fontFamily: "'Marcellus', serif",
+                            fontFamily: "'Crimson Text', serif",
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
@@ -412,7 +412,7 @@
                                         border: `1px solid ${THEME.accent}`,
                                         borderRadius: '6px',
                                         outline: 'none',
-                                        fontFamily: "'Marcellus', serif",
+                                        fontFamily: "'Crimson Text', serif",
                                         color: THEME.primary
                                     }}
                                     onClick={(e) => e.stopPropagation()}
@@ -482,7 +482,7 @@
                     justifyContent: 'center',
                     alignItems: 'center',
                     backgroundColor: THEME.bg,
-                    fontFamily: "'Marcellus', serif",
+                    fontFamily: "'Crimson Text', serif",
                     padding: '2rem'
                 }}>
                     <img 
@@ -527,7 +527,7 @@
                                     borderRadius: '10px',
                                     backgroundColor: '#fff',
                                     color: THEME.primary,
-                                    fontFamily: "'Marcellus', serif",
+                                    fontFamily: "'Crimson Text', serif",
                                     outline: 'none',
                                     textAlign: 'center',
                                     transition: 'border-color 0.2s',
@@ -568,7 +568,7 @@
                                 borderRadius: '10px',
                                 cursor: 'pointer',
                                 fontWeight: 600,
-                                fontFamily: "'Marcellus', serif",
+                                fontFamily: "'Crimson Text', serif",
                                 transition: 'background-color 0.2s',
                                 boxSizing: 'border-box'
                             }}
@@ -760,7 +760,7 @@
                                 borderRadius: '8px',
                                 backgroundColor: THEME.bg,
                                 color: THEME.primary,
-                                fontFamily: "'Marcellus', serif",
+                                fontFamily: "'Crimson Text', serif",
                                 resize: 'vertical',
                                 minHeight: '60px',
                                 marginBottom: '0.5rem',
@@ -788,7 +788,7 @@
                                 borderRadius: '8px',
                                 cursor: (newComment.trim() && commenterName.trim()) ? 'pointer' : 'not-allowed',
                                 fontWeight: 600,
-                                fontFamily: "'Marcellus', serif"
+                                fontFamily: "'Crimson Text', serif"
                             }}
                         >
                             Post Comment
@@ -807,7 +807,7 @@
             borderRadius: '10px',
             backgroundColor: '#fff',
             color: THEME.primary,
-            fontFamily: "'Marcellus', serif",
+            fontFamily: "'Crimson Text', serif",
             outline: 'none',
             boxSizing: 'border-box'
         });
@@ -822,7 +822,7 @@
             borderRadius: '10px',
             cursor: 'pointer',
             fontWeight: 600,
-            fontFamily: "'Marcellus', serif",
+            fontFamily: "'Crimson Text', serif",
             boxSizing: 'border-box'
         });
 
@@ -886,7 +886,7 @@
                     justifyContent: 'center',
                     alignItems: 'center',
                     backgroundColor: THEME.bg,
-                    fontFamily: "'Marcellus', serif",
+                    fontFamily: "'Crimson Text', serif",
                     color: THEME.primary,
                     padding: '2rem',
                     boxSizing: 'border-box'
@@ -988,7 +988,7 @@
                     justifyContent: 'center',
                     alignItems: 'center',
                     backgroundColor: THEME.bg,
-                    fontFamily: "'Marcellus', serif",
+                    fontFamily: "'Crimson Text', serif",
                     color: THEME.primary,
                     padding: '2rem',
                     boxSizing: 'border-box',
@@ -1587,7 +1587,7 @@
 
             if (authUser === undefined || (authUser && profile === undefined)) {
                 return (
-                    <div style={{ minHeight: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', backgroundColor: THEME.bg, fontFamily: "'Marcellus', serif", fontSize: '1.5rem', color: THEME.primary }}>
+                    <div style={{ minHeight: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', backgroundColor: THEME.bg, fontFamily: "'Crimson Text', serif", fontSize: '1.5rem', color: THEME.primary }}>
                         Loading...
                     </div>
                 );
@@ -1613,7 +1613,7 @@
                         justifyContent: 'center',
                         alignItems: 'center',
                         backgroundColor: THEME.bg,
-                        fontFamily: "'Marcellus', serif",
+                        fontFamily: "'Crimson Text', serif",
                         fontSize: '1.5rem',
                         color: THEME.primary
                     }}>
@@ -1626,7 +1626,7 @@
                 <div style={{
                     minHeight: '100vh',
                     backgroundColor: THEME.bg,
-                    fontFamily: "'Marcellus', serif",
+                    fontFamily: "'Crimson Text', serif",
                     color: THEME.primary
                 }}>
                     {TEST_MODE && (
@@ -1665,7 +1665,7 @@
                                 borderRadius: '999px',
                                 color: THEME.primary,
                                 cursor: 'pointer',
-                                fontFamily: "'Marcellus', serif",
+                                fontFamily: "'Crimson Text', serif",
                                 fontWeight: 600,
                                 fontSize: '1rem'
                             }}
@@ -1781,7 +1781,7 @@
                                                 fontSize: '1.2rem',
                                                 color: THEME.primary,
                                                 textAlign: 'left',
-                                                fontFamily: "'Marcellus', serif"
+                                                fontFamily: "'Crimson Text', serif"
                                             }}
                                         >
                                             <Icon />
@@ -1793,7 +1793,7 @@
                                     <div style={{ padding: '0 1rem 0.5rem 1rem' }}>Signed in as {withBolt(myName)}</div>
                                     <button
                                         onClick={() => { setMenuOpen(false); setSelectedName(''); auth.signOut(); }}
-                                        style={{ width: '100%', padding: '1rem', background: 'transparent', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '1.2rem', color: THEME.primary, textAlign: 'left', fontFamily: "'Marcellus', serif" }}
+                                        style={{ width: '100%', padding: '1rem', background: 'transparent', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '1.2rem', color: THEME.primary, textAlign: 'left', fontFamily: "'Crimson Text', serif" }}
                                     >
                                         Sign out
                                     </button>
@@ -1913,7 +1913,7 @@
                                         <span>Viewing {withBolt(selectedName)}'s card · read only</span>
                                         <button
                                             onClick={() => setSelectedName(myName)}
-                                            style={{ background: THEME.primary, color: '#fff', border: 'none', borderRadius: '8px', padding: '0.5rem 0.9rem', cursor: 'pointer', fontFamily: "'Marcellus', serif", fontWeight: 600, fontSize: '1rem', fontStyle: 'normal', whiteSpace: 'nowrap' }}
+                                            style={{ background: THEME.primary, color: '#fff', border: 'none', borderRadius: '8px', padding: '0.5rem 0.9rem', cursor: 'pointer', fontFamily: "'Crimson Text', serif", fontWeight: 600, fontSize: '1rem', fontStyle: 'normal', whiteSpace: 'nowrap' }}
                                         >
                                             My Card
                                         </button>
@@ -2416,7 +2416,7 @@
                                                 borderRadius: '8px',
                                                 backgroundColor: THEME.bg,
                                                 color: THEME.primary,
-                                                fontFamily: "'Marcellus', serif",
+                                                fontFamily: "'Crimson Text', serif",
                                                 outline: 'none',
                                                 boxSizing: 'border-box'
                                             }}
@@ -2433,7 +2433,7 @@
                                                 borderRadius: '8px',
                                                 backgroundColor: THEME.bg,
                                                 color: THEME.primary,
-                                                fontFamily: "'Marcellus', serif",
+                                                fontFamily: "'Crimson Text', serif",
                                                 outline: 'none',
                                                 boxSizing: 'border-box'
                                             }}
@@ -2461,7 +2461,7 @@
                                                 borderRadius: '8px',
                                                 backgroundColor: THEME.bg,
                                                 color: THEME.primary,
-                                                fontFamily: "'Marcellus', serif",
+                                                fontFamily: "'Crimson Text', serif",
                                                 outline: 'none',
                                                 boxSizing: 'border-box'
                                             }}
@@ -2508,7 +2508,7 @@
                                             borderRadius: '8px',
                                             cursor: 'pointer',
                                             fontWeight: 600,
-                                            fontFamily: "'Marcellus', serif"
+                                            fontFamily: "'Crimson Text', serif"
                                         }}
                                     >
                                         Add Poem
@@ -2700,7 +2700,7 @@
                                         border: `2px solid ${THEME.primary}`,
                                         borderRadius: '10px',
                                         marginBottom: '1rem',
-                                        fontFamily: "'Marcellus', serif",
+                                        fontFamily: "'Crimson Text', serif",
                                         outline: 'none',
                                         boxSizing: 'border-box'
                                     }}
@@ -2717,7 +2717,7 @@
                                         border: `2px solid ${THEME.primary}`,
                                         borderRadius: '10px',
                                         marginBottom: '1.25rem',
-                                        fontFamily: "'Marcellus', serif",
+                                        fontFamily: "'Crimson Text', serif",
                                         outline: 'none',
                                         boxSizing: 'border-box'
                                     }}
@@ -2740,7 +2740,7 @@
                                             borderRadius: '10px',
                                             cursor: bookTitle.trim() ? 'pointer' : 'not-allowed',
                                             fontWeight: 600,
-                                            fontFamily: "'Marcellus', serif",
+                                            fontFamily: "'Crimson Text', serif",
                                             transition: 'all 0.2s'
                                         }}
                                     >
@@ -2758,7 +2758,7 @@
                                             borderRadius: '10px',
                                             cursor: 'pointer',
                                             fontWeight: 600,
-                                            fontFamily: "'Marcellus', serif",
+                                            fontFamily: "'Crimson Text', serif",
                                             transition: 'all 0.2s'
                                         }}
                                     >
@@ -2776,7 +2776,7 @@
                                             borderRadius: '10px',
                                             cursor: 'pointer',
                                             fontWeight: 600,
-                                            fontFamily: "'Marcellus', serif",
+                                            fontFamily: "'Crimson Text', serif",
                                             transition: 'all 0.2s'
                                         }}
                                     >
@@ -2793,7 +2793,7 @@
                                             border: 'none',
                                             borderRadius: '10px',
                                             cursor: 'pointer',
-                                            fontFamily: "'Marcellus', serif",
+                                            fontFamily: "'Crimson Text', serif",
                                             transition: 'all 0.2s'
                                         }}
                                     >
