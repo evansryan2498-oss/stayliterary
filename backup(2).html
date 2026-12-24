@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stay Lit Backup</title>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <style>
+        body { font-family: 'Crimson Text', serif; background: #fffefc; color: #879fbf; text-align: center; padding: 3rem 1.5rem; }
+        h1 { font-weight: 600; margin-bottom: 0.5rem; }
+        p { font-size: 1.1rem; }
+        button { font-family: inherit; font-size: 1.2rem; font-weight: 600; padding: 1rem 2rem; border: none; border-radius: 10px; background: #879fbf; color: #fff; cursor: pointer; margin-top: 1rem; }
+        button:disabled { background: #ccc; cursor: wait; }
+        #status { margin-top: 1.5rem; font-size: 1.1rem; white-space: pre-line; }
+        .err { color: #d32f2f; }
+    </style>
+</head>
+<body>
+    <h1>Stay Lit Backup</h1>
+    <p>Downloads a copy of every card, comment, poem, challenge and account name.<br>This page only reads data. It cannot change or delete anything.</p>
+    <button id="signin">Sign in with Google</button>
+    <button id="go">Download Backup</button>
+    <div id="status"></div>
+
+    <script>
+        firebase.initializeApp({
+            apiKey: "AIzaSyDAvQEJOEpbqZ1lNziKaXOdk_CbbfJilqg",
+            authDomain: "stay-literary.firebaseapp.com",
+            projectId: "stay-literary",
+            storageBucket: "stay-literary.firebasestorage.app",
+            messagingSenderId: "13003449670",
+            appId: "1:13003449670:web:0ef767734aad1fa5243147"
+        });
+        const db = firebase.firestore();
+
+        const auth = firebase.auth();
+        // Add future years' collections here (e.g. 'cards_2028') when they exist.
+        const COLLECTIONS = ['cards', 'comments', 'poems', 'cards_2027', 'comments_2027', 'poems_2027', 'monthly_2027', 'profiles', 'nameClaims', 'bookMatches'];
+        // Since the 2027 launch, reading needs a sign-in
+        document.getElementById('signin').addEventListener('click', () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch((e) => { document.getElementById('status').textContent = e.message; }));
+        auth.onAuthStateChanged((u) => { document.getElementById('signin').style.display = u ? 'none' : ''; document.getElementById('go').style.display = u ? '' : 'none'; if (u) document.getElementById('status').textContent = 'Signed in. Ready to back up.'; });
+
+        const pad = (n) => String(n).padStart(2, '0');
+        const stamp = () => {
+            const d = new Date();
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+        };
+
+        document.getElementById('go').addEventListener('click', async () => {
+            const btn = document.getElementById('go');
+            const status = document.getElementById('status');
+            btn.disabled = true;
+            status.className = '';
+            status.textContent = 'Backing up...';
+
+            try {
+                const backup = { createdAt: new Date().toISOString(), collections: {} };
+                const counts = [];
+                for (const name of COLLECTIONS) {
+                    let snap;
+                    try { snap = await db.collection(name).get(); }
+                    catch (e) { counts.push(`${name}: skipped (${e.code || e.message})`); continue; }
+                    backup.collections[name] = {};
+                    snap.forEach((doc) => { backup.collections[name][doc.id] = doc.data(); });
+                    counts.push(`${name}: ${snap.size} documents`);
+                }
+
+                const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `staylit-backup-${stamp()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+
+                status.textContent = `✓ Backup downloaded: ${a.download}\n\n${counts.join('\n')}`;
+            } catch (error) {
+                status.className = 'err';
+                status.textContent = `Backup failed: ${error.message}`;
+            }
+            btn.disabled = false;
+        });
+    </script>
+</body>
+</html>
